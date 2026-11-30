@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:altme/app/app.dart';
-import 'package:altme/app/shared/loading/loading_view.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/widgets/white_close_button.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:dio/dio.dart';

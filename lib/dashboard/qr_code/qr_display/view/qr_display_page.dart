@@ -32,7 +32,14 @@ class QrCodeDisplayPage extends StatelessWidget {
               child: QrImageView(
                 data: data,
                 size: 200,
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                eyeStyle: QrEyeStyle(
+                  eyeShape: QrEyeShape.square,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                dataModuleStyle: QrDataModuleStyle(
+                  dataModuleShape: QrDataModuleShape.square,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
             const SizedBox(height: 10),

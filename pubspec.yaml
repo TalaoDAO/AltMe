@@ -82,12 +82,12 @@ dependencies:
   oidc4vc: ^1.0.0
   open_file: ^3.5.10
   package_info_plus: ^10.2.1
-  platform_p256_keys: ^0.1.0
   path: ^1.8.3
   path_provider: ^2.1.6
   permission_handler: ^11.3.1
   photo_view: ^0.15.0
   pinenacl: ^0.6.0
+  platform_p256_keys: ^0.1.0
   pointycastle: ^4.0.0
   pretty_qr_code: ^3.1.0
   protocol_trace: ^1.0.0
@@ -131,10 +131,9 @@ dev_dependencies:
   mockingjay: ^0.5.0
   mockito: ^5.6.3
   mocktail: ^1.0.4
-  very_good_analysis: ^5.0.0+1
-
-  webview_flutter_platform_interface: any
   test: any
+  very_good_analysis: ^5.0.0+1
+  webview_flutter_platform_interface: any
 flutter:
   config:
     enable-swift-package-manager: false

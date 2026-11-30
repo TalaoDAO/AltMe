@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 /// Load Material fonts for golden tests to display text properly
 Future<void> loadAppFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,9 +30,10 @@ Future<void> loadAppFonts() async {
   ];
 
   for (final (fontFamily, fileName) in fontVariants) {
-    final fontPath = '$flutterRoot/bin/cache/artifacts/material_fonts/$fileName';
+    final fontPath =
+        '$flutterRoot/bin/cache/artifacts/material_fonts/$fileName';
     final file = File(fontPath);
-    if (await file.exists()) {
+    if (file.existsSync()) {
       final fontLoader = FontLoader(fontFamily);
       final bytes = await file.readAsBytes();
       fontLoader.addFont(Future.value(ByteData.view(bytes.buffer)));
@@ -44,7 +44,6 @@ Future<void> loadAppFonts() async {
 
 /// Device screen configuration for golden testing
 class DeviceScreenSize {
-
   const DeviceScreenSize({
     required this.name,
     required this.size,
@@ -108,7 +107,7 @@ const phoneScreenSizes = [
     size: Size(412, 915),
     devicePixelRatio: 2.625,
   ),
-    // iPad Mini
+  // iPad Mini
   DeviceScreenSize(
     name: 'iPad_Mini',
     size: Size(768, 1024),

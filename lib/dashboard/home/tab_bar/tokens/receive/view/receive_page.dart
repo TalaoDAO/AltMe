@@ -115,11 +115,13 @@ class ReceivePage extends StatelessWidget {
                         final box = context.findRenderObject() as RenderBox?;
                         final subject = l10n.shareWith;
 
-                        Share.share(
-                          accountAddress,
-                          subject: subject,
-                          sharePositionOrigin:
-                              box!.localToGlobal(Offset.zero) & box.size,
+                        SharePlus.instance.share(
+                          ShareParams(
+                            text: accountAddress,
+                            subject: subject,
+                            sharePositionOrigin:
+                                box!.localToGlobal(Offset.zero) & box.size,
+                          ),
                         );
                       },
                     ),

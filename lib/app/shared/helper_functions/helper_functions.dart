@@ -1528,8 +1528,9 @@ Future<String> fetchAttestationChallenge({
 // oAuthClientAttestation,
 // oAuthClientAttestationPop
 ///
-/// [clientAuthentication] is the one `ProfilePolicyContext.clientAuthentication`
-/// decides for the flow; the profile's own setting is not read here.
+/// [clientAuthentication] is the one
+/// `ProfilePolicyContext.clientAuthentication` decides for the flow; the
+/// profile's own setting is not read here.
 ///
 /// [attestationProvider] supplies the client attestation pair. It defaults to
 /// the wallet-wide provider on [profileCubit], then to

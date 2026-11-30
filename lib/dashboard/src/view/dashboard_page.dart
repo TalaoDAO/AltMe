@@ -202,7 +202,7 @@ class _DashboardViewState extends State<DashboardView> {
 
               return PopScope(
                 canPop: false,
-                onPopInvoked: (didPop) async {
+                onPopInvokedWithResult: (didPop, _) async {
                   if (didPop) {
                     return;
                   }

@@ -63,11 +63,13 @@ class JsonViewerPage extends StatelessWidget {
                       final box = context.findRenderObject() as RenderBox?;
                       final subject = l10n.shareWith;
 
-                      Share.share(
-                        data,
-                        subject: subject,
-                        sharePositionOrigin:
-                            box!.localToGlobal(Offset.zero) & box.size,
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: data,
+                          subject: subject,
+                          sharePositionOrigin:
+                              box!.localToGlobal(Offset.zero) & box.size,
+                        ),
                       );
                     },
                   ),

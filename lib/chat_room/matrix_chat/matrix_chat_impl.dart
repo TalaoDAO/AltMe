@@ -467,9 +467,16 @@ class MatrixChatImpl extends MatrixChatInterface {
     int height = 500,
   }) {
     if (url.trim().isEmpty) return '';
-    final Uri uri = Uri.parse(
-      url,
-    ).getThumbnail(client!, height: height, width: width, animated: false);
+    // getThumbnailUri() is async and returns authenticated-media URLs that
+    // need an Authorization header; the message mapping is synchronous.
+    final mxcUri = Uri.parse(url);
+    // ignore: deprecated_member_use
+    final Uri uri = mxcUri.getThumbnail(
+      client!,
+      height: height,
+      width: width,
+      animated: false,
+    );
     final thumbnailUrl = uri.toString();
     return thumbnailUrl;
   }

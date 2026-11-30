@@ -77,6 +77,10 @@ final _qesApprovalWithHref = _encode({
   ],
 });
 
+const _qtspVct = 'https://openid4vc-hub.com/credentials/qtsp-service-user';
+const _responseUri =
+    'https://openid4vc-hub.com/verifier/haip-verifier-2/response/x';
+
 /// The request object of haip-verifier-2's document signature test: its
 /// DCQL query and transaction_data, unsigned.
 String _qesRequestObject(String qesApproval) =>
@@ -85,7 +89,7 @@ String _qesRequestObject(String qesApproval) =>
       'client_id': 'x509_hash:SGQeavcGgNWYdvv_fQX-Dtw7ABBU-0hbbpqYdP7F744',
       'response_type': 'vp_token',
       'response_mode': 'direct_post.jwt',
-      'response_uri': 'https://openid4vc-hub.com/verifier/haip-verifier-2/response/x',
+      'response_uri': _responseUri,
       'nonce': 'n-0S6_WzA2Mj',
       'dcql_query': {
         'credentials': [
@@ -93,7 +97,7 @@ String _qesRequestObject(String qesApproval) =>
             'id': 'qes_attestation',
             'format': 'dc+sd-jwt',
             'meta': {
-              'vct_values': ['https://openid4vc-hub.com/credentials/qtsp-service-user'],
+              'vct_values': [_qtspVct],
             },
             'claims': [
               {

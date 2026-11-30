@@ -656,7 +656,7 @@ void main() {
       expect(find.byType(RequiredCredentialNotFound), findsOneWidget);
     });
 
-    testWithDevices('button shows Skip and is enabled for optional descriptor', (
+    testWithDevices('shows an enabled Skip button for an optional descriptor', (
       tester,
       device,
     ) async {

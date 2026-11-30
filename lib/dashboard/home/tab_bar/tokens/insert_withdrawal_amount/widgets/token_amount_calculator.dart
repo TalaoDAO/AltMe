@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
@@ -40,17 +40,14 @@ class TokenAmountCalculatorPage extends StatefulWidget {
 class _TokenAmountCalculatorPageState extends State<TokenAmountCalculatorPage> {
   final amountController = TextEditingController();
 
-  late final _selectionControls = Platform.isIOS
-      ? AppCupertinoTextSelectionControls(onPaste: _onPaste)
-      : AppMaterialTextSelectionControls(onPaste: _onPaste);
-
   @override
   void initState() {
     super.initState();
   }
 
-  Future<void> _onPaste(TextSelectionDelegate value) async {
+  Future<void> _onPaste() async {
     final ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
     final text = data?.text ?? '';
 
     final isValidAmount = Decimal.tryParse(text);
@@ -66,6 +63,28 @@ class _TokenAmountCalculatorPageState extends State<TokenAmountCalculatorPage> {
         selectedToken: widget.selectedToken,
       );
     }
+  }
+
+  /// The platform text field menu, whose Paste sets the clipboard amount
+  /// through [_onPaste] instead of inserting it through the digits-only
+  /// formatter.
+  Widget _contextMenu(BuildContext context, EditableTextState state) {
+    final buttonItems = [
+      for (final item in state.contextMenuButtonItems)
+        if (item.type == ContextMenuButtonType.paste)
+          item.copyWith(
+            onPressed: () {
+              state.hideToolbar();
+              unawaited(_onPaste());
+            },
+          )
+        else
+          item,
+    ];
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: buttonItems,
+    );
   }
 
   @override
@@ -111,7 +130,7 @@ class _TokenAmountCalculatorPageState extends State<TokenAmountCalculatorPage> {
                   Form(
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     child: TextFormField(
-                      selectionControls: _selectionControls,
+                      contextMenuBuilder: _contextMenu,
                       controller: amountController,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,

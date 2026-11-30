@@ -137,7 +137,7 @@ class _SignPayloadViewState extends State<SignPayloadView> {
         }
 
         return PopScope(
-          onPopInvoked: (didPop) {
+          onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
               return;
             }

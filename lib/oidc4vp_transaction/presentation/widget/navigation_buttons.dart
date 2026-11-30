@@ -23,11 +23,9 @@ class NavigationButtons extends StatelessWidget {
                 final currentTransaction = state.currentTransaction;
                 switch (currentTransaction) {
                   case final PaymentTransaction paymentTransaction:
-                   return PaymentAcceptButton(paymentTransaction);
+                    return PaymentAcceptButton(paymentTransaction);
                   case final SignatureTransaction signatureTransaction:
-                    return SignatureAcceptButton(
-                      signatureTransaction,
-                    );
+                    return SignatureAcceptButton(signatureTransaction);
                 }
               },
             ),
@@ -38,4 +36,3 @@ class NavigationButtons extends StatelessWidget {
     );
   }
 }
-

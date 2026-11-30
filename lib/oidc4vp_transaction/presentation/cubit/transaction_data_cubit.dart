@@ -7,19 +7,20 @@ part 'transaction_data_state.dart';
 
 class TransactionDataCubit extends Cubit<TransactionDataState> {
   TransactionDataCubit({required this.transactionData})
-      : super(
-          TransactionDataState(
-            currentIndex: 0,
-            currentTransaction: transactionData.transactions.first,
-            transactions: transactionData.transactions,
-          ),
-        );
+    : super(
+        TransactionDataState(
+          currentIndex: 0,
+          currentTransaction: transactionData.transactions.first,
+          transactions: transactionData.transactions,
+        ),
+      );
 
   final TransactionData transactionData;
 
   /// Updates the current transaction in the list with the provided [updated]
   /// value, increments the index, and sets the current transaction to the
-  /// next one. If there is no next transaction, emits the [finished] state.
+  /// next one. If there is no next transaction, emits the
+  /// [TransactionDataStatus.finished] state.
   Future<void> prepare({required Oidc4vpTransaction updated}) async {
     // Build an updated copy of the transactions list with the current item
     // replaced by the updated version.

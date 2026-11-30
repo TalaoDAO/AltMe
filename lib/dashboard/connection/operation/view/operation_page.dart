@@ -144,7 +144,7 @@ class _OperationViewState extends State<OperationView> {
         }
 
         return PopScope(
-          onPopInvoked: (didPop) {
+          onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
               return;
             }

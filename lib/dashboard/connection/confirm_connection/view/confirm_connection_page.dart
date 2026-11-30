@@ -76,7 +76,7 @@ class ConfirmConnectionView extends StatelessWidget {
         }
       },
       child: PopScope(
-        onPopInvoked: (didPop) {
+        onPopInvokedWithResult: (didPop, _) {
           if (didPop) {
             return;
           }
