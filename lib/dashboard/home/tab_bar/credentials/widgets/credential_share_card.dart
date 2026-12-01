@@ -1,8 +1,8 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The card of [credentialModel] as every screen that shows what a credential
 /// holds displays it: the issuer's picture of the card when there is one,

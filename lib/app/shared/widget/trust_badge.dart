@@ -1,5 +1,5 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows whether an issuer/verifier could be verified, per the active
 /// profile's trust mechanism. Always rendered - warns but never blocks.

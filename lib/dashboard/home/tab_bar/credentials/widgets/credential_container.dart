@@ -1,5 +1,5 @@
 import 'package:altme/app/shared/constants/sizes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CredentialContainer extends StatelessWidget {
   const CredentialContainer({required this.child, super.key});

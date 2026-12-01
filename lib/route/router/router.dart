@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RightToLeftRoute<T> extends MaterialPageRoute<T> {
   RightToLeftRoute({WidgetBuilder? builder, super.settings})

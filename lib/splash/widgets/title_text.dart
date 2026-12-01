@@ -2,7 +2,7 @@ import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/profile/profile.dart';
 import 'package:altme/l10n/l10n.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TitleText extends StatelessWidget {
   const TitleText({super.key, required this.profileModel});

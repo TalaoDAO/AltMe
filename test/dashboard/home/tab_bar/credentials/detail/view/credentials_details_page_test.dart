@@ -10,10 +10,9 @@ import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockCredentialDetailsCubit extends MockCubit<CredentialDetailsState>
@@ -203,9 +202,7 @@ void main() {
             theme: AppTheme.seedThemeData(Brightness.dark, null),
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             supportedLocales: AppLocalizations.supportedLocales,
             home: CredentialsDetailsView(

@@ -2,9 +2,8 @@ import 'package:altme/app/app.dart';
 import 'package:altme/chat_room/widget/mxc_image.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-
-import 'package:flutter/material.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 class NotificationDetailsPage extends StatelessWidget {

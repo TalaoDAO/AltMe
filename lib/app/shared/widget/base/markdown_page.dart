@@ -1,7 +1,7 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MarkdownPage extends StatelessWidget {
   MarkdownPage({super.key, required this.title, required this.file});

@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Connect to {Verifier}?" - shown before reviewing the information
 /// requested by the Verifier, per ticket #3506.

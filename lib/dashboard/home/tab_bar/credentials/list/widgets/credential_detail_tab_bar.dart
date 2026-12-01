@@ -1,7 +1,7 @@
 import 'package:altme/app/app.dart';
 
 import 'package:badges/badges.dart' as badges;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CredentialDetailTabbar extends StatelessWidget {
   const CredentialDetailTabbar({

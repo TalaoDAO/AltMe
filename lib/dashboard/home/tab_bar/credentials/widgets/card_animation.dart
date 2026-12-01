@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract class Recto extends StatelessWidget {
   const Recto({super.key});

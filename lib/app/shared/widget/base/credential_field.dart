@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:altme/app/shared/helper_functions/value_type_if_null.dart';
 import 'package:altme/app/shared/launch_url/launch_url.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CredentialField extends StatelessWidget {
   const CredentialField({

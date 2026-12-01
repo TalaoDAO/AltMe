@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MarkdownBody extends StatelessWidget {
   const MarkdownBody({

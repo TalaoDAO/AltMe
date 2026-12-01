@@ -6,8 +6,8 @@ import 'package:altme/ldp_vc/ldp_vc.dart';
 import 'package:altme/oidc4vc/model/credential_acceptance_data.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:altme/selective_disclosure/widget/display_selective_disclosure.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 /// "Add credential(s) to your wallet?" - shown once every offered

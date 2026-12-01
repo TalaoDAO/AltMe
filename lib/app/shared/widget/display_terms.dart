@@ -1,9 +1,9 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/widget/markdown_body.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DisplayTermsOfUseCubit extends Cubit<bool> {
   DisplayTermsOfUseCubit() : super(false);

@@ -3,8 +3,8 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/drawer/wallet_settings/view/language_settings.dart';
 import 'package:altme/dashboard/drawer/wallet_settings/view/theme_settings.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WalletSettingsMenu extends StatelessWidget {
   const WalletSettingsMenu({super.key});

@@ -4,7 +4,7 @@ import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:dio/dio.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
 
 class VerifiersMetadataPage extends StatelessWidget {

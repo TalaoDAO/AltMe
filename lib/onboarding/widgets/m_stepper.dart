@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:altme/app/shared/constants/sizes.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MStepper extends StatelessWidget {
   const MStepper({super.key, this.step = 1, this.totalStep = 3});

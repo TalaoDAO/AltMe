@@ -5,12 +5,11 @@ import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/chat_room/widget/mxc_image.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
-
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart';
 import 'package:flutter_chat_ui/flutter_chat_ui.dart'
     hide ImageMessage, Message;
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' hide User;
 import 'package:visibility_detector/visibility_detector.dart';
 

@@ -5,9 +5,9 @@ import 'package:altme/app/shared/helper_functions/get_display.dart';
 import 'package:altme/app/shared/helper_functions/value_type_if_null.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:json_path/json_path.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CredentialSubjectData extends StatelessWidget {
   const CredentialSubjectData({

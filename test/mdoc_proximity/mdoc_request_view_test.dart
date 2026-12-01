@@ -8,9 +8,9 @@ import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:altme/mdoc_proximity/mdoc_proximity.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -219,8 +219,7 @@ void main() {
 
       final rows = find.byType(FoldedClaim);
       expect(rows, findsNWidgets(2));
-      Finder doe() =>
-          find.descendant(of: rows.first, matching: value('DOE'));
+      Finder doe() => find.descendant(of: rows.first, matching: value('DOE'));
       expect(doe(), findsNothing);
 
       await tester.tap(rows.first);

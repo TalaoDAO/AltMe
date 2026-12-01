@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/import_wallet/import_wallet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WalletTypeItem extends StatelessWidget {
   const WalletTypeItem({super.key, required this.model, this.onTap});

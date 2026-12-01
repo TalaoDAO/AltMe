@@ -3,8 +3,8 @@ import 'package:altme/app/shared/message_handler/response_message.dart';
 import 'package:altme/app/shared/widget/button/my_outlined_button.dart';
 import 'package:altme/dashboard/qr_code/qr_code_scan/cubit/qr_code_scan_cubit.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RefuseButton extends StatelessWidget {
   const RefuseButton({super.key});

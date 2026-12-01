@@ -10,9 +10,9 @@ import 'package:altme/oidc4vp_transaction/data/oidc4vp_transaction_factory.dart'
 import 'package:altme/oidc4vp_transaction/domain/transaction_data.dart';
 import 'package:altme/oidc4vp_transaction/presentation/oidc4_vp_transaction_page.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jwt_decode/jwt_decode.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:trusted_list/trusted_list.dart';
 

@@ -4,8 +4,8 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/cubit/custom_reader_requests_cubit.dart';
 import 'package:altme/mdoc_proximity/view/mdoc_reader_page.dart';
 import 'package:altme/mdoc_proximity/view/mdoc_reader_request_editor_page.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// What the wallet, as a reader, can ask a holder for: the profile's requests,

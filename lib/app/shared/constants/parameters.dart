@@ -2,7 +2,7 @@ import 'package:altme/app/shared/enum/enum.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vp_transaction/qes_approval/qes_approval_handler.dart';
 import 'package:altme/oidc4vp_transaction/transaction_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 class Parameters {

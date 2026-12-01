@@ -31,15 +31,13 @@ import 'package:altme/splash/splash.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
 import 'package:altme/theme/theme_cubit.dart';
 import 'package:altme/theme/theme_repository.dart';
-
 import 'package:altme/wallet/wallet.dart';
 import 'package:beacon_flutter/beacon_flutter.dart';
 import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:jwt_decode/jwt_decode.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:protocol_trace/protocol_trace.dart';
 import 'package:secure_storage/secure_storage.dart';
@@ -354,11 +352,21 @@ class MaterialAppDefinition extends StatelessWidget {
                     ),
                     navigatorObservers: [MyRouteObserver(context)],
                     themeMode: themeState.themeMode,
+                    // Some dependencies still build on the deprecated
+                    // flutter/material.dart: flutter_html and photo_view read
+                    // its Theme, model_viewer_plus its progress indicator.
+                    // The bridge gives them the colour scheme, text theme and
+                    // localizations of this app. The other legacy dependencies
+                    // (mobile_scanner, switcher, qr_flutter,
+                    // secure_application, dotted_border, webview_flutter) only
+                    // use its constants.
+                    // Remove it once those moved to material_ui.
+                    builder: (context, child) =>
+                        // ignore: deprecated_member_use
+                        MaterialUiCompatibilityBridge(child: child!),
                     localizationsDelegates: const [
                       AppLocalizations.delegate,
-                      GlobalMaterialLocalizations.delegate,
-                      GlobalWidgetsLocalizations.delegate,
-                      GlobalCupertinoLocalizations.delegate,
+                      ...GlobalMaterialLocalizations.delegates,
                     ],
                     supportedLocales: AppLocalizations.supportedLocales,
                     home: const SplashPage(),

@@ -1,6 +1,6 @@
 import 'package:altme/dashboard/home/tab_bar/credentials/models/professional_experience_assessment/skill.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SkillsListDisplay extends StatelessWidget {
   const SkillsListDisplay({required this.skillWidgetList, super.key});

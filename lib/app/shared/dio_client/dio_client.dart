@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:altme/app/app.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
+
 part 'logging.dart';
 
 const _defaultConnectTimeout = Duration(minutes: 1);

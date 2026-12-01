@@ -1,6 +1,6 @@
 import 'package:altme/l10n/l10n.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ScrollDownButton extends StatelessWidget {
   const ScrollDownButton({super.key, required this.onPressed});

@@ -4,7 +4,7 @@ import 'package:altme/app/shared/widget/widget.dart';
 import 'package:altme/l10n/l10n.dart';
 
 import 'package:dotted_border/dotted_border.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class UploadFile extends StatelessWidget {
   const UploadFile({super.key, this.filePath, this.onTap});

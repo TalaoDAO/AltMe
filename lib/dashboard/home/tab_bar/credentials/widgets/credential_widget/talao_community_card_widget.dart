@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TalaoCommunityCardWidget extends StatelessWidget {
   const TalaoCommunityCardWidget({super.key, required this.credentialModel});

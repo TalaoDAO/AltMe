@@ -11,8 +11,8 @@ import 'package:altme/mdoc_proximity/helpers/reader_issuer.dart';
 import 'package:altme/mdoc_proximity/helpers/reader_trusted_roots.dart';
 import 'package:altme/mdoc_proximity/widgets/proximity_message.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 import 'package:permission_handler/permission_handler.dart';
 

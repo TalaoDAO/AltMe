@@ -1,5 +1,5 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NftUrlWidget extends StatelessWidget {
   const NftUrlWidget({super.key, required this.text, required this.onPressed});

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:altme/route/route.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('RightToLeftRoute transition test', (WidgetTester tester) async {

@@ -1,5 +1,5 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The label of one shared claim, with its value one tap away, as the
 /// presentation screens list what a verifier or reader asks for. [note], when

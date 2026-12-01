@@ -8,9 +8,8 @@ import 'package:altme/app/shared/widget/transparent_ink_well.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
-
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DisplaySelectiveDisclosure extends StatelessWidget {
   const DisplaySelectiveDisclosure({

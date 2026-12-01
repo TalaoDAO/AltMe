@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trusted_list/trusted_list.dart';
 
 class TrustedEntityPostalAddress extends StatelessWidget {

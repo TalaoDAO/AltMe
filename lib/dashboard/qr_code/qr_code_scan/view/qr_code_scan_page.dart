@@ -6,8 +6,8 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/mdoc_proximity.dart';
 import 'package:altme/route/route_name.dart';
 import 'package:altme/scan/scan.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// The tabs of [QrCodeScanPage].

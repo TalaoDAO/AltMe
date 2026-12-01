@@ -14,10 +14,9 @@ import 'package:altme/oidc4vp_transaction/qes_approval/qes_documents_review.dart
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../../../../golden_test_config.dart';
@@ -194,9 +193,7 @@ void main() {
           theme: AppTheme.seedThemeData(Brightness.dark, null),
           localizationsDelegates: const [
             AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: DcqlQueryOfferPickView(

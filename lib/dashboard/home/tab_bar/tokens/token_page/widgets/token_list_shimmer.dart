@@ -1,5 +1,5 @@
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TokenListShimmer extends StatelessWidget {
   const TokenListShimmer({super.key});

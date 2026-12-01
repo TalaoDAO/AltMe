@@ -1,6 +1,6 @@
 import 'package:altme/app/shared/shared.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
   static ThemeData seedThemeData(Brightness brightness, String? primaryColor) {

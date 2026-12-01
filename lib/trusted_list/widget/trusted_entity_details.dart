@@ -1,6 +1,6 @@
 import 'package:altme/trusted_list/widget/trusted_entity_electronic_address.dart';
 import 'package:altme/trusted_list/widget/trusted_entity_postal_address.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trusted_list/trusted_list.dart';
 
 /// Widget to display TrustedEntity details field by field

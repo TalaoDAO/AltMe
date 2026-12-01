@@ -1,9 +1,8 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
-
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef TokenSelectBoxChanged = dynamic Function(TokenModel);
 

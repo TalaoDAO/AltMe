@@ -5,8 +5,8 @@ import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/widgets/white_close_button.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 /// Loads the content of a document a QES approval request names.

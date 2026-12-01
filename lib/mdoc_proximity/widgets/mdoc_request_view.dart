@@ -5,7 +5,7 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
 import 'package:altme/mdoc_proximity/helpers/proximity_reader.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// What a reader asks for: who asks and whether the trusted list knows it,
@@ -127,9 +127,8 @@ class _MdocRequestViewState extends State<MdocRequestView> {
                       selected: _candidatesOf(document.docType).length < 2
                           ? null
                           : _chosen[document.docType]?.id == candidate.id,
-                      onSelected: () => setState(
-                        () => _chosen[document.docType] = candidate,
-                      ),
+                      onSelected: () =>
+                          setState(() => _chosen[document.docType] = candidate),
                     ),
             ],
           ),

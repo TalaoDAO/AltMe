@@ -5,8 +5,8 @@ import 'package:altme/oidc4vp_transaction/domain/oidc4vp_transaction.dart';
 import 'package:altme/oidc4vp_transaction/helper/decode_erc20_transfert.dart';
 import 'package:altme/oidc4vp_transaction/presentation/payment_transaction/select_crypto_account.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
 
 class PaymentPresentation extends StatelessWidget {

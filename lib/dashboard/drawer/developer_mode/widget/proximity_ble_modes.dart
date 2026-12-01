@@ -1,7 +1,7 @@
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The BLE modes the mdoc proximity holder offers a reader, as two checkboxes.
 /// A change applies to the next proximity session; the last ticked mode cannot

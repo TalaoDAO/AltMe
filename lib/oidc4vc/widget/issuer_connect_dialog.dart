@@ -1,8 +1,8 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/profile/cubit/profile_cubit.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Connect to credential issuer?" - shown before starting the interaction
 /// with the Issuer, per ticket #3506.
