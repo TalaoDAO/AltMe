@@ -20,9 +20,9 @@ class MarkdownBody extends StatelessWidget {
       onLinkTap: (url, title) {
         LaunchUrl.launch(url);
       },
-      linkBuilder: (context, label, path, style) {
-        return Text.rich(label, style: style.copyWith(color: Colors.blue));
-      },
+      styleSheet: const GptMarkdownStyleSheet(
+        link: LinkStyle(color: Colors.blue),
+      ),
       data,
       style: const TextStyle(),
     );
