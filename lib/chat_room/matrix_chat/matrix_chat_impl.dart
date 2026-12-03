@@ -11,7 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_chat_types/flutter_chat_types.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:matrix/matrix.dart' hide User;
@@ -167,121 +167,18 @@ class MatrixChatImpl extends MatrixChatInterface {
   }
 
   @override
-  Message mapEventToMessage(Event event) {
-    late final Message message;
-    num size = 0;
-    if (event.content['info'] != null) {
-      final info = event.content['info']! as Map;
-      if (info['size'] != null) {
-        size = info['size'] as num;
-      }
-    }
-
-    if (event.messageType == 'm.text') {
-      final redactedBecause = event.unsigned?['redacted_because'];
-
-      message = TextMessage(
-        id: event.unsigned?['transaction_id'] as String? ?? const Uuid().v4(),
-        remoteId: event.eventId,
-        text: redactedBecause != null ? 'Message deleted' : event.plaintextBody,
-        createdAt: event.originServerTs.millisecondsSinceEpoch,
-        status: mapEventStatusToMessageStatus(event.status),
-        author: User(id: event.senderId),
-      );
-    } else if (event.messageType == 'm.image') {
-      final content = event.content;
-
-      final file = content['file'];
-
-      final url = (file != null && file is Map<String, dynamic>)
-          ? file['url']
-          : '';
-
-      message = ImageMessage(
-        id: const Uuid().v4(),
-        remoteId: event.eventId,
-        name: event.plaintextBody,
-        size: size,
-        uri: url.toString(),
-        metadata: {'event': event},
-        status: mapEventStatusToMessageStatus(event.status),
-        createdAt: event.originServerTs.millisecondsSinceEpoch,
-        author: User(id: event.senderId),
-      );
-    } else if (event.messageType == 'm.file') {
-      message = FileMessage(
-        id: const Uuid().v4(),
-        remoteId: event.eventId,
-        name: event.plaintextBody,
-        size: size,
-        uri: getThumbnail(url: event.content['url'] as String? ?? ''),
-        status: mapEventStatusToMessageStatus(event.status),
-        createdAt: event.originServerTs.millisecondsSinceEpoch,
-        author: User(id: event.senderId),
-      );
-    } else if (event.messageType == 'm.audio') {
-      var duration = 0;
-      var size = 0;
-      if (event.content['info'] != null) {
-        final info = event.content['info']! as Map;
-        if (info['duration'] != null) {
-          duration = info['duration'] as int;
-        }
-        if (info['size'] != null) {
-          size = info['size'] as int;
-        }
-      }
-      message = AudioMessage(
-        id: const Uuid().v4(),
-        remoteId: event.eventId,
-        duration: Duration(milliseconds: duration),
-        name: event.plaintextBody,
-        size: size,
-        uri: getThumbnail(url: event.content['url'] as String? ?? ''),
-        status: mapEventStatusToMessageStatus(event.status),
-        createdAt: event.originServerTs.millisecondsSinceEpoch,
-        author: User(id: event.senderId),
-      );
-    } else {
-      message = TextMessage(
-        id: const Uuid().v4(),
-        remoteId: event.eventId,
-        text: event.plaintextBody,
-        createdAt: event.originServerTs.millisecondsSinceEpoch,
-        status: mapEventStatusToMessageStatus(event.status),
-        author: User(id: event.senderId),
-      );
-    }
-    return message;
-  }
-
-  @override
-  Status mapEventStatusToMessageStatus(EventStatus status) {
-    switch (status) {
-      case EventStatus.error:
-        return Status.error;
-      case EventStatus.sending:
-        return Status.sending;
-      case EventStatus.sent:
-        return Status.sent;
-      case EventStatus.synced:
-        return Status.seen;
-    }
-  }
-
-  @override
   Future<void> onSendPressed({
-    required PartialText partialText,
+    required String text,
     required OnMessageCreated onMessageCreated,
   }) async {
     try {
       final messageId = const Uuid().v4();
       final message = TextMessage(
-        author: user!,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
+        authorId: user!.id,
+        createdAt: DateTime.now(),
         id: messageId,
-        text: partialText.text,
-        status: Status.sending,
+        text: text,
+        status: MessageStatus.sending,
       );
       final roomId = await onMessageCreated.call(message);
       final room = client!.getRoomById(roomId);
@@ -289,10 +186,7 @@ class MatrixChatImpl extends MatrixChatInterface {
         await client!.joinRoomById(roomId);
         await enableRoomEncyption(roomId);
       }
-      final eventId = await room?.sendTextEvent(
-        partialText.text,
-        txid: messageId,
-      );
+      final eventId = await room?.sendTextEvent(text, txid: messageId);
       logger.i('send text event: $eventId');
     } catch (e, s) {
       logger.e('e: $e , s: $s');
@@ -308,14 +202,14 @@ class MatrixChatImpl extends MatrixChatInterface {
     if (result != null && result.path != null) {
       final messageId = const Uuid().v4();
       final message = FileMessage(
-        author: user!,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
+        authorId: user!.id,
+        createdAt: DateTime.now(),
         id: messageId,
         mimeType: lookupMimeType(result.path!),
         name: result.name,
         size: await result.length(),
-        uri: result.path!,
-        status: Status.sending,
+        source: result.path!,
+        status: MessageStatus.sending,
       );
       final roomId = await onMessageCreated.call(message);
       final room = client!.getRoomById(roomId);
@@ -352,15 +246,14 @@ class MatrixChatImpl extends MatrixChatInterface {
         final messageId = const Uuid().v4();
 
         final message = ImageMessage(
-          author: user!,
-          createdAt: DateTime.now().millisecondsSinceEpoch,
+          authorId: user!.id,
+          createdAt: DateTime.now(),
           height: image.height.toDouble(),
           id: messageId,
-          name: result.name,
           size: bytes.length,
-          uri: result.path,
+          source: result.path,
           width: image.width.toDouble(),
-          status: Status.sending,
+          status: MessageStatus.sending,
         );
 
         final roomId = await onMessageCreated.call(message);
@@ -458,27 +351,6 @@ class MatrixChatImpl extends MatrixChatInterface {
       logger.e('e: $e, s: $s');
       throw Exception();
     }
-  }
-
-  @override
-  String getThumbnail({
-    required String url,
-    int width = 500,
-    int height = 500,
-  }) {
-    if (url.trim().isEmpty) return '';
-    // getThumbnailUri() is async and returns authenticated-media URLs that
-    // need an Authorization header; the message mapping is synchronous.
-    final mxcUri = Uri.parse(url);
-    // ignore: deprecated_member_use
-    final Uri uri = mxcUri.getThumbnail(
-      client!,
-      height: height,
-      width: width,
-      animated: false,
-    );
-    final thumbnailUrl = uri.toString();
-    return thumbnailUrl;
   }
 
   @override

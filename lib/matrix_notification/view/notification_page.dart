@@ -4,9 +4,8 @@ import 'package:altme/chat_room/widget/mxc_image.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/matrix_notification/matrix_notification.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_chat_types/flutter_chat_types.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:matrix/matrix.dart';
 
 class NotificationPage extends StatelessWidget {
   const NotificationPage({super.key});
@@ -121,13 +120,15 @@ class _NotificationViewState<B extends ChatRoomCubit>
                         physics: const ScrollPhysics(),
                         itemBuilder: (context, index) {
                           final Message message = state.messages[index];
+                          final createdAt =
+                              message.createdAt?.millisecondsSinceEpoch ?? 0;
                           return Column(
                             children: [
                               TransparentInkWell(
                                 onTap: () {
                                   context
                                       .read<MatrixNotificationCubit>()
-                                      .markMessageAsRead([message.remoteId]);
+                                      .markMessageAsRead([message.eventId]);
                                   Navigator.of(context).push<void>(
                                     NotificationDetailsPage.route(
                                       message: message,
@@ -144,9 +145,7 @@ class _NotificationViewState<B extends ChatRoomCubit>
                                             MainAxisAlignment.start,
                                         children: [
                                           Text(
-                                            chatTimeFormatter(
-                                              message.createdAt ?? 0,
-                                            ),
+                                            chatTimeFormatter(createdAt),
                                             style: TextStyle(
                                               color: colorScheme.onSurface,
                                               fontSize: 12,
@@ -156,7 +155,7 @@ class _NotificationViewState<B extends ChatRoomCubit>
                                           ),
                                           if (message.status != null &&
                                               message.status !=
-                                                  Status.seen) ...[
+                                                  MessageStatus.seen) ...[
                                             const SizedBox(width: 10),
                                             const NotifyDot(),
                                           ],
@@ -182,10 +181,8 @@ class _NotificationViewState<B extends ChatRoomCubit>
                                         SizedBox(
                                           width: double.infinity,
                                           child: MxcImage(
-                                            url: message.uri,
-                                            event:
-                                                message.metadata!['event']
-                                                    as Event,
+                                            url: message.source,
+                                            event: message.event,
                                             fit: BoxFit.fitWidth,
                                           ),
                                         ),

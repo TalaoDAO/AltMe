@@ -129,6 +129,7 @@ class NetworkException with MessageHandler {
               data: error.response?.data,
             );
           case DioExceptionType.connectionTimeout:
+          case DioExceptionType.transformTimeout:
             networkException = NetworkException(
               message: NetworkError.NETWORK_ERROR_REQUEST_TIMEOUT,
               data: error.response?.data,

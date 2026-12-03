@@ -1,10 +1,10 @@
 import 'package:altme/app/app.dart';
+import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/chat_room/widget/mxc_image.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter_chat_types/flutter_chat_types.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:matrix/matrix.dart';
 
 class NotificationDetailsPage extends StatelessWidget {
   const NotificationDetailsPage({super.key, required this.message});
@@ -32,8 +32,8 @@ class NotificationDetailsPage extends StatelessWidget {
         titleAlignment: Alignment.topCenter,
         padding: const EdgeInsets.all(Sizes.spaceSmall),
         body: MxcImage(
-          url: (message as ImageMessage).uri,
-          event: message.metadata!['event'] as Event,
+          url: (message as ImageMessage).source,
+          event: message.event,
           fit: BoxFit.contain,
         ),
       );
