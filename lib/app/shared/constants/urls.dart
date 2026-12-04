@@ -79,7 +79,6 @@ class Urls {
   static const discoverNftsWebView =
       'https://discover-coins-part.webflow.io/prod-nota-available/nft-noir';
 
-  // wallet provider
   static const walletConfigurationAltme = 'https://app.altme.io/configuration';
   static const walletConfigurationTalao = 'https://app.talao.co/configuration';
 }
