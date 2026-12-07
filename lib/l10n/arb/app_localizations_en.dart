@@ -3665,4 +3665,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dcqlSharedDataLabel => 'Data shared from this attestation';
+
+  @override
+  String get walletAttestationUnavailable =>
+      'The wallet could not get its attestation from the wallet provider. Check your connection; the wallet will try again when needed.';
 }

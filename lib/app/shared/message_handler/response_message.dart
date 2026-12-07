@@ -882,6 +882,10 @@ class ResponseMessage with MessageHandler {
           final message = ResponseString
               .RESPONSE_STRING_theWalletIsSuspended.localise(context);
           return message;
+        case ResponseString.RESPONSE_STRING_walletAttestationUnavailable:
+          final message = ResponseString
+              .RESPONSE_STRING_walletAttestationUnavailable.localise(context);
+          return message;
         case ResponseString
             .RESPONSE_STRING_couldNotFindTheAccountWithThisAddress:
           final message =

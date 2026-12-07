@@ -68,43 +68,30 @@ void main() {
       expect(find.byType(AppVersionDrawer), findsOneWidget);
     });
 
-    testWidgets(
-      'navigates to PickProfileMenu when displayProfile is enabled and '
-      '"Wallet Profile" is tapped',
-      (tester) async {
-        when(
-          () => mockProfileCubit.state,
-        ).thenReturn(ProfileState(model: ProfileModel.empty()));
+    testWidgets('has no wallet profile entry, even with displayProfile on', (
+      tester,
+    ) async {
+      final model = ProfileModel.empty();
+      expect(model.profileSetting.settingsMenu.displayProfile, isTrue);
+      when(() => mockProfileCubit.state).thenReturn(ProfileState(model: model));
 
-        await tester.pumpApp(
-          MockNavigatorProvider(
-            navigator: navigator,
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider<ProfileCubit>.value(value: mockProfileCubit),
-                BlocProvider<FlavorCubit>.value(value: mockFlavorCubit),
-              ],
-              child: const DrawerView(),
-            ),
-          ),
-        );
+      await tester.pumpApp(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ProfileCubit>.value(value: mockProfileCubit),
+            BlocProvider<FlavorCubit>.value(value: mockFlavorCubit),
+          ],
+          child: const DrawerView(),
+        ),
+      );
 
-        expect(find.text('Wallet Profile'), findsOneWidget);
-        expect(
-          find.text('Choose your wallet profile or customize your own'),
-          findsOneWidget,
-        );
-
-        await tester.tap(find.text('Wallet Profile'));
-        await tester.pumpAndSettle();
-
-        verify(
-          () => navigator.push<void>(
-            any(that: isRoute<void>(whereName: equals('/PickProfileMenu'))),
-          ),
-        ).called(1);
-      },
-    );
+      expect(find.byType(DrawerCategoryItem), findsWidgets);
+      expect(find.text('Wallet Profile'), findsNothing);
+      expect(
+        find.text('Choose your wallet profile or customize your own'),
+        findsNothing,
+      );
+    });
 
     testWidgets('navigates to WalletSettingsMenu on tapped', (tester) async {
       when(

@@ -1612,6 +1612,11 @@ Future<(String?, String?, String?, String?, String?)> getClientDetails({
             // Protocol §3), whichever profile it was configured for.
             : StoredWalletAttestationProvider(
                 secureStorageProvider: profileCubit.secureStorageProvider,
+                // The error is the one thrown when the attestation is still
+                // missing.
+                acquire: () => profileCubit.refreshHighAssuranceProfile(
+                  reportFailure: false,
+                ),
               ));
 
     /// The attestation pair, fetched at most once however many of the branches

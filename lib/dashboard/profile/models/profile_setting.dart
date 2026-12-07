@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/profile/models/display_external_issuer.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/services.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 import 'package:oidc4vc/oidc4vc.dart';
@@ -46,6 +49,22 @@ class ProfileSetting extends Equatable {
     version: '',
     walletSecurityOptions: WalletSecurityOptions.provider(),
   );
+
+  /// The asset holding the High Assurance (EUDI Wallet) configuration the
+  /// wallet uses until the wallet provider serves one.
+  static const highAssuranceAsset =
+      'assets/profiles/high_assurance_profile_setting.json';
+
+  /// The hard-coded High Assurance configuration, read from
+  /// [highAssuranceAsset] in [bundle] (the root bundle by default).
+  static Future<ProfileSetting> highAssurance({AssetBundle? bundle}) async {
+    // Read rarely: not worth keeping in the bundle's cache.
+    final json = await (bundle ?? rootBundle).loadString(
+      highAssuranceAsset,
+      cache: false,
+    );
+    return ProfileSetting.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  }
 
   final BlockchainOptions? blockchainOptions;
   final DiscoverCardsOptions? discoverCardsOptions;

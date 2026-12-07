@@ -535,6 +535,16 @@ void main() {
         ),
       ).thenThrow(Exception('Failed to set value'));
 
+      final profileCubit = ProfileCubit(
+        didKitProvider: didKitProvider,
+        jwtDecode: JWTDecode(),
+        oidc4vc: oidc4vc,
+        secureStorageProvider: secureStorageProvider,
+        langCubit: MockLangCubit(),
+        highAssuranceConfigurationLoader: () async =>
+            throw Exception('offline'),
+      );
+
       final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
         didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
@@ -543,13 +553,7 @@ void main() {
         splashCubit: splashCubit,
         altmeChatSupportCubit: altmeChatSupportCubit,
         matrixNotificationCubit: matrixNotificationCubit,
-        profileCubit: ProfileCubit(
-          didKitProvider: didKitProvider,
-          jwtDecode: JWTDecode(),
-          oidc4vc: oidc4vc,
-          secureStorageProvider: secureStorageProvider,
-          langCubit: MockLangCubit(),
-        ),
+        profileCubit: profileCubit,
         flavorCubit: flavorCubit,
         activityLogManager: activityLogManager,
         credentialsCubit: credentialsCubit,
@@ -571,6 +575,14 @@ void main() {
             onBoardingVerifyPhraseCubit: onBoardingVerifyPhraseCubit,
             onboardingCubit: onboardingCubit,
           ),
+        ),
+        // The loading overlay shows the wallet logo, above the routes.
+        wrapApp: (app) => MultiBlocProvider(
+          providers: [
+            BlocProvider<ProfileCubit>.value(value: profileCubit),
+            BlocProvider<FlavorCubit>.value(value: flavorCubit),
+          ],
+          child: app,
         ),
       );
       await tester.pumpAndSettle();

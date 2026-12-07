@@ -157,6 +157,7 @@ enum ResponseString {
   RESPONSE_STRING_invalidStatus,
   RESPONSE_STRING_statusListInvalidSignature,
   RESPONSE_STRING_theWalletIsSuspended,
+  RESPONSE_STRING_walletAttestationUnavailable,
   RESPONSE_STRING_couldNotFindTheAccountWithThisAddress,
   RESPONSE_STRING_invalidClientErrorDescription,
   RESPONSE_STRING_vpFormatsNotSupportedErrorDescription,

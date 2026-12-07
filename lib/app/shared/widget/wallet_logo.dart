@@ -28,12 +28,12 @@ class WalletLogo extends StatelessWidget {
           case ProfileType.custom:
           case ProfileType.defaultOne:
           case ProfileType.diipv5:
+          case ProfileType.EUDIW:
             image = flavorCubit.state == FlavorMode.development
                 ? ImageStrings.appLogoDev
                 : flavorCubit.state == FlavorMode.staging
                 ? ImageStrings.appLogoStage
                 : ImageStrings.appLogo;
-          case ProfileType.EUDIW:
           case ProfileType.enterprise:
             final isLightTheme =
                 Theme.of(context).brightness == Brightness.light;

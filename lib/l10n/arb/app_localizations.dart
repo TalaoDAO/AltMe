@@ -6651,6 +6651,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Data shared from this attestation'**
   String get dcqlSharedDataLabel;
+
+  /// Shown when the wallet has no wallet attestation and the wallet provider could not be reached to get one.
+  ///
+  /// In en, this message translates to:
+  /// **'The wallet could not get its attestation from the wallet provider. Check your connection; the wallet will try again when needed.'**
+  String get walletAttestationUnavailable;
 }
 
 class _AppLocalizationsDelegate

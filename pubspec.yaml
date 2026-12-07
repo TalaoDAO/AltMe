@@ -153,6 +153,7 @@ flutter:
     - assets/terms/
     - assets/notices/
     - assets/faq.json
+    - assets/profiles/
     - .env
 
 flutter_icons:

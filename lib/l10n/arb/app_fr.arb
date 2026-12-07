@@ -1258,5 +1258,6 @@
   "qesDocumentIntegrityFailed": "Ce document ne correspond pas à son empreinte. La signature ne peut pas être approuvée.",
   "qesDocumentOneTimePassword": "Mot de passe à usage unique",
   "batchCopiesCount": "{count, plural, =1{1 exemplaire à usage unique} other{{count} exemplaires à usage unique}}",
-  "dcqlSharedDataLabel": "Données partagées depuis cette attestation"
+  "dcqlSharedDataLabel": "Données partagées depuis cette attestation",
+  "walletAttestationUnavailable": "Le wallet n'a pas pu obtenir son attestation auprès du fournisseur de wallet. Vérifiez votre connexion ; le wallet réessaiera si nécessaire."
 }

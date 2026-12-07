@@ -59,6 +59,13 @@ final messageCubitListener = BlocListener<MessageCubit, ExceptionMessage>(
 
 final ProfileCubitListener = BlocListener<ProfileCubit, ProfileState>(
   listener: (BuildContext context, ProfileState state) {
+    if (state.status == AppStatus.error && state.message != null) {
+      AlertMessage.showStateMessage(
+        context: context,
+        stateMessage: state.message!,
+      );
+    }
+
     if (state.status == AppStatus.addEuropeanProfile) {
       context.read<CredentialsCubit>().addWalletCredential(
         qrCodeScanCubit: context.read<QRCodeScanCubit>(),

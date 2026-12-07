@@ -65,6 +65,10 @@ class SplashCubit extends Cubit<SplashState> {
         if (hasWallet) {
           await homeCubit.emitHasWallet();
 
+          if (profileCubit.state.model.profileType == ProfileType.EUDIW) {
+            unawaited(profileCubit.refreshHighAssuranceProfile());
+          }
+
           final helpCenterOptions =
               profileCubit.state.model.profileSetting.helpCenterOptions;
 

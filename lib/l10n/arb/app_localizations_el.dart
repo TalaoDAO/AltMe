@@ -3710,4 +3710,8 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get dcqlSharedDataLabel =>
       'Δεδομένα που κοινοποιούνται από αυτή την βεβαίωση';
+
+  @override
+  String get walletAttestationUnavailable =>
+      'Το πορτοφόλι δεν μπόρεσε να λάβει τη βεβαίωσή του από τον πάροχο του πορτοφολιού. Ελέγξτε τη σύνδεσή σας· το πορτοφόλι θα προσπαθήσει ξανά όταν χρειαστεί.';
 }

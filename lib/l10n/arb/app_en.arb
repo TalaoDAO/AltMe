@@ -1310,5 +1310,9 @@
   "dcqlSharedDataLabel": "Data shared from this attestation",
   "@dcqlSharedDataLabel": {
     "description": "Small heading above the list of labels of the data the verifier asks for, under the card of the attestation."
+  },
+  "walletAttestationUnavailable": "The wallet could not get its attestation from the wallet provider. Check your connection; the wallet will try again when needed.",
+  "@walletAttestationUnavailable": {
+    "description": "Shown when the wallet has no wallet attestation and the wallet provider could not be reached to get one."
   }
 }

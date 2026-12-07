@@ -3686,4 +3686,8 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get dcqlSharedDataLabel => 'Dades compartides d\'aquesta atestació';
+
+  @override
+  String get walletAttestationUnavailable =>
+      'La cartera no ha pogut obtenir la seva atestació del proveïdor de la cartera. Comproveu la connexió; la cartera ho tornarà a intentar quan calgui.';
 }

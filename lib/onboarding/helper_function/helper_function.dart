@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:altme/activity_log/activity_log.dart';
 import 'package:altme/app/app.dart';
 import 'package:altme/connection_bridge/connection_bridge.dart';
@@ -71,6 +73,11 @@ Future<void> generateAccount({
       helpCenterOptions.customNotificationRoom != null) {
     await matrixNotificationCubit.init();
   }
+
+  /// A new wallet starts on the High Assurance profile, with the hard-coded
+  /// configuration until the wallet provider serves its own.
+  await profileCubit.setProfile(ProfileType.EUDIW);
+  unawaited(profileCubit.refreshHighAssuranceProfile());
 
   await homeCubit.emitHasWallet();
 }
