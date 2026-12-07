@@ -102,13 +102,15 @@ void main() {
   }
 
   group('MdocReaderRequestsView', () {
-    testWidgets('lists the requests with their document types', (tester) async {
+    testWidgets('lists the requests by name, without their document types', (
+      tester,
+    ) async {
       await pumpView(tester);
 
       expect(find.text('PID'), findsOneWidget);
       expect(find.text('mDL'), findsOneWidget);
-      expect(find.text(eudiPidDocType), findsOneWidget);
-      expect(find.text('org.iso.18013.5.1.mDL'), findsOneWidget);
+      expect(find.textContaining(eudiPidDocType), findsNothing);
+      expect(find.textContaining('org.iso.18013.5.1.mDL'), findsNothing);
     });
 
     testWidgets('opens the camera when a request is picked', (tester) async {
@@ -192,7 +194,8 @@ void main() {
         await pumpView(tester, saved: [badge]);
 
         expect(find.text('Badge'), findsOneWidget);
-        expect(find.text('org.example.badge.1 · 2 claims'), findsOneWidget);
+        expect(find.text('2 claims'), findsOneWidget);
+        expect(find.textContaining('org.example.badge.1'), findsNothing);
         // The profile's requests are still there, above.
         expect(
           tester.getTopLeft(find.text('mDL')).dy,
@@ -238,7 +241,7 @@ void main() {
         // Back on the list, which shows it.
         expect(find.text('New request'), findsNothing);
         expect(find.text('Mine'), findsOneWidget);
-        expect(find.text('$eudiPidDocType · 1 claim'), findsOneWidget);
+        expect(find.text('1 claim'), findsOneWidget);
       });
 
       testWidgets('edits one through the editor', (tester) async {
