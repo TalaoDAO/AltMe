@@ -11,8 +11,8 @@ class VerifierDisplayInfo {
 /// verifier-connect and share-information screens.
 ///
 /// - When the authorization request JWT is signed with an x509-bound key
-///   (`x5c` header present), the name comes from the organizationName (O)
-///   field of the leaf certificate's subject.
+///   (`x5c` header present), the name comes from the commonName (CN) field
+///   of the leaf certificate's subject. No logo is shown for verifiers.
 /// - Otherwise, falls back to the trusted-list entity name, if any, and
 ///   finally to the request's host.
 VerifierDisplayInfo resolveVerifierDisplay({
@@ -21,12 +21,12 @@ VerifierDisplayInfo resolveVerifierDisplay({
   required String fallbackHost,
 }) {
   final leafCert = jwtHeader != null ? leafCertFromX5c(jwtHeader) : null;
-  final organizationName = leafCert != null
-      ? x509SubjectField(leafCert, oidName: 'organizationName')
+  final commonName = leafCert != null
+      ? x509SubjectField(leafCert, oidName: 'commonName')
       : null;
 
   final verifierDisplayInfo = VerifierDisplayInfo(
-    name: organizationName ?? trustedEntity?.name ?? fallbackHost,
+    name: commonName ?? trustedEntity?.name ?? fallbackHost,
   );
   return verifierDisplayInfo;
 }

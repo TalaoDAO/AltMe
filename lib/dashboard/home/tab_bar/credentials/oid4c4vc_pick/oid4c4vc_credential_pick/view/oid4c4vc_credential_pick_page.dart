@@ -21,10 +21,14 @@ class Oidc4vcCredentialPickPage extends StatelessWidget {
     required this.isTrusted,
     required this.uri,
     required this.oidc4vcParameters,
+    this.issuerLogoUri,
   });
 
   final List<CredentialAcceptanceItem> items;
   final String issuerName;
+
+  /// Logo from the issuer's `display` metadata, when it has one.
+  final String? issuerLogoUri;
   final bool isTrusted;
   final Uri uri;
   final Oidc4vcParameters oidc4vcParameters;
@@ -35,10 +39,12 @@ class Oidc4vcCredentialPickPage extends StatelessWidget {
     required bool isTrusted,
     required Uri uri,
     required Oidc4vcParameters oidc4vcParameters,
+    String? issuerLogoUri,
   }) => MaterialPageRoute<void>(
     builder: (context) => Oidc4vcCredentialPickPage(
       items: items,
       issuerName: issuerName,
+      issuerLogoUri: issuerLogoUri,
       isTrusted: isTrusted,
       uri: uri,
       oidc4vcParameters: oidc4vcParameters,
@@ -53,6 +59,7 @@ class Oidc4vcCredentialPickPage extends StatelessWidget {
       child: Oidc4vcCredentialPickView(
         items: items,
         issuerName: issuerName,
+        issuerLogoUri: issuerLogoUri,
         isTrusted: isTrusted,
         uri: uri,
         oidc4vcParameters: oidc4vcParameters,
@@ -69,10 +76,14 @@ class Oidc4vcCredentialPickView extends StatelessWidget {
     required this.isTrusted,
     required this.uri,
     required this.oidc4vcParameters,
+    this.issuerLogoUri,
   });
 
   final List<CredentialAcceptanceItem> items;
   final String issuerName;
+
+  /// Logo from the issuer's `display` metadata, when it has one.
+  final String? issuerLogoUri;
   final bool isTrusted;
   final Uri uri;
   final Oidc4vcParameters oidc4vcParameters;
@@ -97,6 +108,16 @@ class Oidc4vcCredentialPickView extends StatelessWidget {
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (issuerLogoUri != null) ...[
+                  Center(
+                    child: CachedImageFromNetwork(
+                      issuerLogoUri!,
+                      height: 48,
+                      width: 48,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Text(l10n.issuedByLabel, style: textTheme.bodyMedium),
                 Text(issuerName, style: textTheme.titleMedium),
                 const SizedBox(height: 8),

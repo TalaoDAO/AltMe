@@ -1068,6 +1068,7 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
     required bool isTrusted,
     required Uri uri,
     required Oidc4vcParameters oidc4vcParameters,
+    String? issuerLogoUri,
   }) {
     emit(
       state.copyWith(
@@ -1075,6 +1076,7 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
         route: Oidc4vcCredentialPickPage.route(
           items: items,
           issuerName: issuerName,
+          issuerLogoUri: issuerLogoUri,
           isTrusted: isTrusted,
           uri: uri,
           oidc4vcParameters: oidc4vcParameters,
@@ -1940,11 +1942,11 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
           Uri.tryParse(oidc4vcParameters.issuer)?.host ??
           oidc4vcParameters.issuer;
 
-      final issuerName = resolveIssuerDisplay(
+      final issuerDisplay = resolveIssuerDisplay(
         issuerOpenIdConfiguration: oidc4vcParameters.issuerOpenIdConfiguration,
         locale: languageCode,
         fallbackHost: fallbackHost,
-      ).name;
+      );
 
       // Reuse the value already computed in oidc4vciAcceptHost when it's
       // available, rather than repeating the trusted-list certificate
@@ -1973,7 +1975,8 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
 
       navigateToOidc4vcCredentialPickPage(
         items: allItems,
-        issuerName: issuerName,
+        issuerName: issuerDisplay.name,
+        issuerLogoUri: issuerDisplay.logoUri,
         isTrusted: isTrusted,
         uri: Uri.parse(oidc4vcParameters.issuer),
         oidc4vcParameters: oidc4vcParameters,
