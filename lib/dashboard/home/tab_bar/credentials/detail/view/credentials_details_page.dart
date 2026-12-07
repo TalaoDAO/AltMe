@@ -305,14 +305,11 @@ class _CredentialsDetailsViewState extends State<CredentialsDetailsView> {
                         const SizedBox(height: 10),
                         if (state.credentialDetailTabStatus ==
                             CredentialDetailTabStatus.informations) ...[
-                          /// active status
-                          if (state.credentialStatus !=
-                              CredentialStatus.noStatus) ...[
-                            const SizedBox(height: 10),
-                            CredentialActiveStatus(
-                              credentialStatus: state.credentialStatus,
-                            ),
-                          ],
+                          /// validity
+                          const SizedBox(height: 10),
+                          CredentialActiveStatus(
+                            credentialStatus: state.credentialStatus,
+                          ),
 
                           /// display widget
                           if (!credentialManifestSupport &&

@@ -2964,6 +2964,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get cardIsExpired => 'Η κάρτα έχει λήξει';
 
   @override
+  String get cardIsInvalid => 'Η κάρτα δεν είναι έγκυρη';
+
+  @override
   String get signatureIsInvalid => 'Η υπογραφή είναι άκυρη';
 
   @override

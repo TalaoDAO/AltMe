@@ -2951,6 +2951,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cardIsExpired => 'La tarjeta ha caducado';
 
   @override
+  String get cardIsInvalid => 'La tarjeta no es válida';
+
+  @override
   String get signatureIsInvalid => 'La firma no es válida';
 
   @override

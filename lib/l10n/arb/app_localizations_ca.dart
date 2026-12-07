@@ -2937,6 +2937,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get cardIsExpired => 'La targeta ha caducat';
 
   @override
+  String get cardIsInvalid => 'La targeta no és vàlida';
+
+  @override
   String get signatureIsInvalid => 'La signatura no és vàlida';
 
   @override

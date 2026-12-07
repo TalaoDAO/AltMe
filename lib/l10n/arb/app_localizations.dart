@@ -5374,6 +5374,12 @@ abstract class AppLocalizations {
   /// **'Card is expired'**
   String get cardIsExpired;
 
+  /// No description provided for @cardIsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Card is invalid'**
+  String get cardIsInvalid;
+
   /// No description provided for @signatureIsInvalid.
   ///
   /// In en, this message translates to:

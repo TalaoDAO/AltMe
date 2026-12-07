@@ -1700,6 +1700,8 @@
   "@successfullyAddedEnterpriseAccount": {},
   "cardIsExpired": "Η κάρτα έχει λήξει",
   "@cardIsExpired": {},
+  "cardIsInvalid": "Η κάρτα δεν είναι έγκυρη",
+  "@cardIsInvalid": {},
   "statuslListSignatureFailed": "Η υπογραφή της λίστας κατάστασης απέτυχε",
   "@statuslListSignatureFailed": {},
   "walletBlockedPopupTitle": "Αποκλεισμός 10 λεπτών",

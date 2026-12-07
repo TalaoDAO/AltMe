@@ -3,6 +3,24 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension CredentialStatusExtension on CredentialStatus {
+  /// Valid (true) or Invalid (false) as the holder sees it; null when the
+  /// status could not be checked (offline, pending).
+  bool? get isValid {
+    switch (this) {
+      case CredentialStatus.active:
+      case CredentialStatus.noStatus:
+        return true;
+      case CredentialStatus.expired:
+      case CredentialStatus.invalidStatus:
+      case CredentialStatus.invalidSignature:
+      case CredentialStatus.statusListInvalidSignature:
+        return false;
+      case CredentialStatus.pending:
+      case CredentialStatus.unknown:
+        return null;
+    }
+  }
+
   String message(BuildContext context) {
     final l10n = context.l10n;
     switch (this) {

@@ -959,6 +959,7 @@
   "phoneLanguage": "Phone language", 
   "cardIsValid": "Card is valid",
   "cardIsExpired": "Card is expired",
+  "cardIsInvalid": "Card is invalid",
   "signatureIsInvalid": "Signature is invalid",
   "statusIsInvalid": "Status is invalid",
   "statuslListSignatureFailed": "Status list signature failed", 

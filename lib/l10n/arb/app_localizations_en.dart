@@ -2925,6 +2925,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardIsExpired => 'Card is expired';
 
   @override
+  String get cardIsInvalid => 'Card is invalid';
+
+  @override
   String get signatureIsInvalid => 'Signature is invalid';
 
   @override

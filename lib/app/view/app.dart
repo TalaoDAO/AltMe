@@ -12,6 +12,7 @@ import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/connection_bridge/connection_bridge.dart';
 import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/detail/helper_functions/credential_validity.dart';
 import 'package:altme/dashboard/src/view/page_not_found.dart';
 import 'package:altme/deep_link/deep_link.dart';
 import 'package:altme/enterprise/enterprise.dart';
@@ -156,6 +157,20 @@ class App extends StatelessWidget {
               profileCubit: context.read<ProfileCubit>(),
               walletCubit: context.read<WalletCubit>(),
               activityLogManager: ActivityLogManager(secureStorageProvider),
+            ),
+          ),
+          BlocProvider<CredentialValidityCubit>(
+            create: (context) => CredentialValidityCubit(
+              validity: (credential) => credentialValidity(
+                item: credential,
+                profileModel: context.read<ProfileCubit>().state.model,
+                didKitProvider: DIDKitProvider(),
+                client: DioClient(
+                  secureStorageProvider: secureStorageProvider,
+                  dio: Dio(),
+                ),
+                jwtDecode: JWTDecode(),
+              ),
             ),
           ),
           BlocProvider<ManageNetworkCubit>(

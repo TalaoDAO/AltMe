@@ -961,6 +961,7 @@
   "phoneLanguage": "Idioma del telèfon",
   "cardIsValid": "La targeta és vàlida",
   "cardIsExpired": "La targeta ha caducat",
+  "cardIsInvalid": "La targeta no és vàlida",
   "signatureIsInvalid": "La signatura no és vàlida",
   "statusIsInvalid": "L'estat no és vàlid",
   "statuslListSignatureFailed": "Error en la signatura de la llista d'estats",

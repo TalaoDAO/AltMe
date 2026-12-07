@@ -974,6 +974,7 @@
   "phoneLanguage": "Langue du téléphone",
   "cardIsValid": "Attestation valide",
   "cardIsExpired": "Attestation expirée",
+  "cardIsInvalid": "Attestation invalide",
   "signatureIsInvalid": "Signature invalide",
   "statusIsInvalid": "Statut invalide",
   "statuslListSignatureFailed": "Status list signature invalide",
