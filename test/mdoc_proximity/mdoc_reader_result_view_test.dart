@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/enum/type/language_type.dart';
+import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
@@ -198,6 +199,40 @@ void main() {
       expect(find.textContaining('Portrait'), findsNothing);
     });
 
+    testWidgets('shows the portrait full screen on tap, until closed', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        ReaderResult(
+          documents: [
+            ReaderDocument(
+              docType: 'org.iso.18013.5.1.mDL',
+              nameSpaces: {
+                'org.iso.18013.5.1': {
+                  'family_name': 'DOE',
+                  'portrait': base64.decode(_validPng),
+                },
+              },
+            ),
+          ],
+        ),
+      );
+
+      // The viewer's loading indicator spins until the image decodes, so
+      // pump through the route transition rather than settling.
+      await tester.tap(find.byKey(const Key('credential_portrait')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PhotoViewer), findsOneWidget);
+
+      await tester.tap(find.byType(CloseButton));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PhotoViewer), findsNothing);
+      expect(find.byType(CredentialShareCard), findsOneWidget);
+    });
+
     group('issuer', () {
       // Signed by an IACA whose chain fails the ISO/IEC 18013-5 profile.
       final signedDocument = ReaderDocument(
@@ -326,6 +361,11 @@ Map<String, dynamic> _decoded(Map<String, dynamic> json) =>
 
 // A PNG signature followed by padding: enough to be taken for an image.
 final _png = <int>[0x89, 0x50, 0x4e, 0x47, ...List.filled(16, 0)];
+
+// A 1x1 PNG that decodes, for a portrait that can be tapped.
+const _validPng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+    '60e6kgAAAABJRU5ErkJggg==';
 
 const _noCrlDistributionPoint =
     'certificate chain validation failed: IACA certificate error: '

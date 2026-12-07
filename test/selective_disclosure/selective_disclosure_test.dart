@@ -10,6 +10,61 @@ import 'package:oidc4vc/oidc4vc.dart';
 import 'selective_disclosure_test.mocks.dart';
 
 void main() {
+  group('VcSelectiveDisclosure.portrait', () {
+    late MockCredentialModel credentialModel;
+
+    setUp(() => credentialModel = MockCredentialModel());
+
+    /// A credential of [format] with an image claim named after each of
+    /// [keys], whose value is the key itself.
+    _TestVcSelectiveDisclosure withImageClaims(
+      String format,
+      List<String> keys,
+    ) {
+      when(credentialModel.format).thenReturn(format);
+      when(credentialModel.credentialSupported).thenReturn({
+        'claims': {
+          for (final key in keys) key: {'value_type': 'image/jpeg'},
+        },
+      });
+      return _TestVcSelectiveDisclosure(credentialModel)
+        ..mockGetClaimsDataCallback = (key, _) =>
+            ([ClaimsData(isfromDisclosureOfJWT: true, data: key)], null);
+    }
+
+    test('is the picture claim of an SD-JWT', () {
+      for (final format in [
+        VCFormatType.vcSdJWT.vcValue,
+        VCFormatType.dcSdJWT.vcValue,
+      ]) {
+        final portrait = withImageClaims(format, [
+          'portrait',
+          'picture',
+        ]).portrait;
+
+        expect(portrait?.key, 'picture', reason: format);
+        expect(portrait?.data, 'picture', reason: format);
+      }
+    });
+
+    test('ignores a portrait claim of an SD-JWT', () {
+      expect(
+        withImageClaims(VCFormatType.dcSdJWT.vcValue, ['portrait']).portrait,
+        isNull,
+      );
+    });
+
+    test('is the portrait claim of an mdoc', () {
+      final portrait = withImageClaims(VCFormatType.mdoc.vcValue, [
+        'picture',
+        'portrait',
+      ]).portrait;
+
+      expect(portrait?.key, 'portrait');
+      expect(portrait?.data, 'portrait');
+    });
+  });
+
   group('SelectiveDisclosure.getPicture', () {
     late MockCredentialModel mockCredentialModel;
 

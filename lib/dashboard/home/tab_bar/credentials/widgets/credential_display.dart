@@ -12,6 +12,7 @@ class CredentialDisplay extends StatelessWidget {
     required this.isDiscover,
     this.displyalDescription = true,
     this.showPortrait = false,
+    this.portraitTappable = false,
   });
 
   final CredentialModel credentialModel;
@@ -22,6 +23,9 @@ class CredentialDisplay extends StatelessWidget {
 
   /// Whether the default card shows the credential's portrait.
   final bool showPortrait;
+
+  /// Whether a tap on the portrait shows it full screen.
+  final bool portraitTappable;
 
   /// The subject types displayed with the default card, the only one
   /// [showPortrait] applies to.
@@ -104,6 +108,7 @@ class CredentialDisplay extends StatelessWidget {
                 displyalDescription: displyalDescription,
                 isDiscover: isDiscover,
                 showPortrait: showPortrait,
+                portraitTappable: portraitTappable,
               );
             case CredDisplayType.Detail:
               return DefaultCredentialWidget(
@@ -112,6 +117,7 @@ class CredentialDisplay extends StatelessWidget {
                 descriptionMaxLine: 5,
                 isDiscover: isDiscover,
                 showPortrait: showPortrait,
+                portraitTappable: portraitTappable,
               );
           }
         }
@@ -127,6 +133,7 @@ class CredentialDisplay extends StatelessWidget {
               displyalDescription: displyalDescription,
               isDiscover: isDiscover,
               showPortrait: showPortrait,
+              portraitTappable: portraitTappable,
             );
           case CredDisplayType.Detail:
             return DefaultCredentialWidget(
@@ -135,6 +142,7 @@ class CredentialDisplay extends StatelessWidget {
               descriptionMaxLine: 5,
               isDiscover: isDiscover,
               showPortrait: showPortrait,
+              portraitTappable: portraitTappable,
             );
         }
 

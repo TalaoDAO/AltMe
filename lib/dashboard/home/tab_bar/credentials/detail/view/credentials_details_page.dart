@@ -215,6 +215,7 @@ class _CredentialsDetailsViewState extends State<CredentialsDetailsView> {
                             profileSetting: profileSetting,
                             isDiscover: false,
                             showPortrait: showPortrait,
+                            portraitTappable: true,
                           ),
                         if (copyCount > 1) ...[
                           const SizedBox(height: 12),

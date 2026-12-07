@@ -294,6 +294,7 @@ class _DocumentCard extends StatelessWidget {
 
     return CredentialShareCard(
       credentialModel: credentialModel,
+      portraitTappable: true,
       children: [
         for (final nameSpace in document.nameSpaces.entries)
           for (final element in nameSpace.value.entries)

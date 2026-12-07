@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/enum/type/language_type.dart';
+import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
@@ -115,11 +116,11 @@ void main() {
   });
 
   group('portrait of a dc+sd-jwt credential', () {
-    test('is the top level portrait claim, from its disclosure', () {
+    test('is the top level picture claim, from its disclosure', () {
       final portrait = SelectiveDisclosure(pid).portrait;
 
       expect(portrait, isNotNull);
-      expect(portrait!.key, 'portrait');
+      expect(portrait!.key, 'picture');
       expect(portrait.parentKeyId, isNull);
       expect(portrait.data, startsWith('data:image/'));
     });
@@ -130,10 +131,10 @@ void main() {
         hiddenClaim: hiddenClaim,
       ).values.map((claim) => (claim as Map<String, dynamic>)['mapKey']);
 
-      expect(mapKeys(), contains('portrait'));
+      expect(mapKeys(), contains('picture'));
 
       final hidden = mapKeys(hiddenClaim: SelectiveDisclosure(pid).portrait);
-      expect(hidden, isNot(contains('portrait')));
+      expect(hidden, isNot(contains('picture')));
       expect(hidden, contains('family_name'));
       expect(hidden.length, mapKeys().length - 1);
     });
@@ -267,6 +268,18 @@ void main() {
         find.byType(CredentialsDetailsView),
         matchesGoldenFile('goldens/pid_sd_jwt_with_portrait_details.png'),
       );
+    });
+
+    testWidgets('shows the portrait full screen on tap', (tester) async {
+      await pumpDetails(tester, mdl);
+
+      // The viewer's loading indicator spins until the image decodes, so
+      // pump through the route transition rather than settling.
+      await tester.tap(find.byKey(const Key('credential_portrait')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(PhotoViewer), findsOneWidget);
     });
   });
 }

@@ -10,6 +10,7 @@ class DefaultCredentialWidget extends StatelessWidget {
     this.descriptionMaxLine = 2,
     this.displyalDescription = true,
     this.showPortrait = false,
+    this.portraitTappable = false,
   });
 
   final CredentialModel credentialModel;
@@ -18,6 +19,7 @@ class DefaultCredentialWidget extends StatelessWidget {
   final bool displyalDescription;
   final bool isDiscover;
   final bool showPortrait;
+  final bool portraitTappable;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +36,7 @@ class DefaultCredentialWidget extends StatelessWidget {
         displyalDescription: displyalDescription,
         isDiscover: isDiscover,
         showPortrait: showPortrait,
+        portraitTappable: portraitTappable,
       );
     } else {
       return CredentialManifestCard(

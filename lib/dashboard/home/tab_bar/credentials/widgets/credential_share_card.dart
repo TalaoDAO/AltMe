@@ -8,9 +8,16 @@ import 'package:material_ui/material_ui.dart';
 /// holds displays it: the issuer's picture of the card when there is one,
 /// else the credential's own display, with its portrait.
 class CredentialCardImage extends StatelessWidget {
-  const CredentialCardImage({super.key, required this.credentialModel});
+  const CredentialCardImage({
+    super.key,
+    required this.credentialModel,
+    this.portraitTappable = false,
+  });
 
   final CredentialModel credentialModel;
+
+  /// Whether a tap on the portrait shows it full screen.
+  final bool portraitTappable;
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +29,7 @@ class CredentialCardImage extends StatelessWidget {
       profileSetting: context.read<ProfileCubit>().state.model.profileSetting,
       isDiscover: false,
       showPortrait: true,
+      portraitTappable: portraitTappable,
     );
   }
 }
@@ -35,6 +43,7 @@ class CredentialShareCard extends StatelessWidget {
     required this.children,
     this.belowImage,
     this.onTap,
+    this.portraitTappable = false,
   });
 
   final CredentialModel credentialModel;
@@ -45,6 +54,9 @@ class CredentialShareCard extends StatelessWidget {
   /// Called when the card is tapped anywhere a field does not handle the
   /// tap itself.
   final VoidCallback? onTap;
+
+  /// Whether a tap on the card's portrait shows it full screen.
+  final bool portraitTappable;
 
   /// The fields shown under the card.
   final List<Widget> children;
@@ -60,7 +72,10 @@ class CredentialShareCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              CredentialCardImage(credentialModel: credentialModel),
+              CredentialCardImage(
+                credentialModel: credentialModel,
+                portraitTappable: portraitTappable,
+              ),
               if (belowImage != null) belowImage!,
               const SizedBox(height: 8),
               ...children,

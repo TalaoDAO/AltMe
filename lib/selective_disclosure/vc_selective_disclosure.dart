@@ -183,8 +183,9 @@ class VcSelectiveDisclosure {
     return null;
   }
 
-  /// The first `portrait` claim, in the issuer's claim order, whose value is
-  /// an image, to be shown on the card of an SD-JWT or mdoc credential.
+  /// The first portrait claim, in the issuer's claim order, whose value is
+  /// an image, to be shown on the card of an SD-JWT or mdoc credential:
+  /// `portrait` in an mdoc, `picture` in an SD-JWT.
   PortraitClaim? get portrait {
     final format = credentialModel.format.toString();
     if (format != VCFormatType.vcSdJWT.vcValue &&
@@ -192,12 +193,13 @@ class VcSelectiveDisclosure {
         format != VCFormatType.mdoc.vcValue) {
       return null;
     }
+    final portraitKey = Parameters.portraitKeyFor(format);
 
     PortraitClaim? findIn(Map<String, dynamic> claims, String? parentKeyId) {
       for (final entry in claims.entries) {
         final claim = entry.value;
         if (claim is! Map<String, dynamic>) continue;
-        if (entry.key == Parameters.portraitOnCardKey) {
+        if (entry.key == portraitKey) {
           final (claimsData, _) = getClaimsData(
             key: entry.key,
             parentKeyId: parentKeyId,
