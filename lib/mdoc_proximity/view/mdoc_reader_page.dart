@@ -14,35 +14,34 @@ import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
+import 'package:oidc4vc/oidc4vc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// Reads mdocs from a holder's QR code, in person (ISO/IEC 18013-5).
 class MdocReaderPage extends StatelessWidget {
   /// Creates the page.
-  const MdocReaderPage({
-    super.key,
-    required this.qrUri,
-    this.query = mdlReaderQuery,
-  });
+  const MdocReaderPage({super.key, required this.qrUri, this.request});
 
   /// The holder's `mdoc:` device engagement.
   final String qrUri;
 
-  /// What is asked for.
-  final ReaderQuery query;
+  /// What is asked for, and how the documents received are displayed; an
+  /// mDL when `null`.
+  final ReaderRequest? request;
 
   /// The route to this page.
   static Route<dynamic> route({
     required String qrUri,
-    ReaderQuery query = mdlReaderQuery,
+    ReaderRequest? request,
   }) => MaterialPageRoute<void>(
-    builder: (_) => MdocReaderPage(qrUri: qrUri, query: query),
+    builder: (_) => MdocReaderPage(qrUri: qrUri, request: request),
     settings: const RouteSettings(name: '/MdocReaderPage'),
   );
 
   @override
   Widget build(BuildContext context) {
     final scanCubit = context.read<QRCodeScanCubit>();
+    final query = request?.query ?? mdlReaderQuery;
     return BlocProvider(
       create: (_) => MdocReaderCubit(
         reader: MdocReader(),
@@ -54,6 +53,7 @@ class MdocReaderPage extends StatelessWidget {
         ),
       )..start(),
       child: MdocReaderView(
+        credentialMetadata: request?.credentialMetadata,
         fetchIssuerMetadata: (url) => scanCubit.oidc4vc.getIssuerMetaData(
           baseUrl: url,
           dio: scanCubit.client.dio,
@@ -66,10 +66,18 @@ class MdocReaderPage extends StatelessWidget {
 /// The reader session, one screen per state.
 class MdocReaderView extends StatelessWidget {
   /// Creates the view.
-  const MdocReaderView({super.key, required this.fetchIssuerMetadata});
+  const MdocReaderView({
+    super.key,
+    required this.fetchIssuerMetadata,
+    this.credentialMetadata,
+  });
 
   /// How the issuers' metadata is fetched, for their name and logo.
   final IssuerMetadataFetcher fetchIssuerMetadata;
+
+  /// The reader request's display of each document type (see
+  /// [ReaderRequest.credentialMetadata]).
+  final Map<String, dynamic>? credentialMetadata;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +109,7 @@ class MdocReaderView extends StatelessWidget {
             ReaderSuccess(:final result) => MdocReaderResultView(
               result: result,
               fetchIssuerMetadata: fetchIssuerMetadata,
+              credentialMetadata: credentialMetadata,
             ),
             ReaderFailure(:final message) => ProximityMessage(
               icon: Icons.error_outline,
@@ -128,6 +137,7 @@ class MdocReaderResultView extends StatelessWidget {
     super.key,
     required this.result,
     required this.fetchIssuerMetadata,
+    this.credentialMetadata,
   });
 
   /// The verified response.
@@ -135,6 +145,10 @@ class MdocReaderResultView extends StatelessWidget {
 
   /// How the issuers' metadata is fetched, for their name and logo.
   final IssuerMetadataFetcher fetchIssuerMetadata;
+
+  /// The reader request's display of each document type, which wins over
+  /// the issuer's (see [ReaderRequest.credentialMetadata]).
+  final Map<String, dynamic>? credentialMetadata;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +169,13 @@ class MdocReaderResultView extends StatelessWidget {
               fetchIssuerMetadata: fetchIssuerMetadata,
               languageCode: languageCode,
             )..resolveDisplay(),
-            child: _DocumentSection(document: document),
+            child: _DocumentSection(
+              document: document,
+              metadata: switch (credentialMetadata?[document.docType]) {
+                final Map<String, dynamic> metadata => metadata,
+                _ => null,
+              },
+            ),
           ),
         if (result.hasErrors) ...[
           Row(
@@ -223,9 +243,10 @@ class _ErrorRow extends StatelessWidget {
 /// A document the holder shared: its issuer, as the issuer-connect dialog
 /// shows it (logo, name, trust badge), then the document.
 class _DocumentSection extends StatelessWidget {
-  const _DocumentSection({required this.document});
+  const _DocumentSection({required this.document, this.metadata});
 
   final ReaderDocument document;
+  final Map<String, dynamic>? metadata;
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +283,11 @@ class _DocumentSection extends StatelessWidget {
               for (final error in document.issuerTrustErrors)
                 Text(error, style: textTheme.bodySmall),
             const SizedBox(height: 8),
-            _DocumentCard(document: document, issuer: issuer),
+            _DocumentCard(
+              document: document,
+              issuer: issuer,
+              metadata: metadata,
+            ),
           ],
         );
       },
@@ -271,23 +296,43 @@ class _DocumentSection extends StatelessWidget {
 }
 
 /// A document the holder shared, shown as the OIDC4VP presentation screens
-/// show a credential: its card, then its elements, with the issuer's design
-/// and element names when its metadata has them.
+/// show a credential: its card, then its elements, with the design and
+/// element names of the reader request's [metadata], else of the issuer's
+/// metadata when it has them.
 class _DocumentCard extends StatelessWidget {
-  const _DocumentCard({required this.document, required this.issuer});
+  const _DocumentCard({
+    required this.document,
+    required this.issuer,
+    this.metadata,
+  });
 
   final ReaderDocument document;
   final ReaderIssuerState issuer;
+
+  /// The `credential_metadata` the reader request gives the document type.
+  final Map<String, dynamic>? metadata;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final onSurface = Theme.of(context).colorScheme.onSurface;
     final languageCode = Localizations.localeOf(context).languageCode;
+    final metadata = this.metadata;
     final credentialModel = readerCredentialModel(
       document,
-      display: issuer.credentialDisplay,
-      credentialSupported: issuer.credentialSupported,
+      display:
+          switch (metadata?['display']) {
+            final List<dynamic> displays => extractDisplay(
+              displays
+                  .whereType<Map<String, dynamic>>()
+                  .map(Display.fromJson)
+                  .toList(),
+              languageCode,
+            ),
+            _ => null,
+          } ??
+          issuer.credentialDisplay,
+      credentialSupported: metadata ?? issuer.credentialSupported,
     );
     // The card shows the portrait when it can; the field is then not repeated.
     final portraitOnCard = SelectiveDisclosure(credentialModel).portrait?.key;

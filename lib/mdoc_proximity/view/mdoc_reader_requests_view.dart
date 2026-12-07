@@ -44,7 +44,7 @@ class MdocReaderRequestsView extends StatelessWidget {
     }
     await Navigator.of(
       context,
-    ).push(MdocReaderPage.route(qrUri: qrUri, query: request.query));
+    ).push(MdocReaderPage.route(qrUri: qrUri, request: request));
   }
 
   @override

@@ -70,6 +70,13 @@ void main() {
       expect(defaults.settingsMenu.displayProfile, isFalse);
       expect(defaults.readerRequests, hasLength(4));
     });
+
+    test('keeps the credential metadata of the diploma reader request', () {
+      final diploma = defaults.readerRequests!.singleWhere(
+        (request) => request.credentialMetadata != null,
+      );
+      expect(diploma.credentialMetadata!.keys, diploma.docTypes);
+    });
   });
 
   group('ProfileCubit High Assurance profile', () {

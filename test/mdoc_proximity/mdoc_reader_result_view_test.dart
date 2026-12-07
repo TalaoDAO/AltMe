@@ -85,6 +85,8 @@ void main() {
     WidgetTester tester,
     ReaderResult result, {
     IssuerMetadataFetcher? fetchIssuerMetadata,
+    Map<String, dynamic>? credentialMetadata,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view
       ..physicalSize = const Size(1080, 2400)
@@ -96,11 +98,19 @@ void main() {
           BlocProvider<ProfileCubit>.value(value: profileCubit),
           BlocProvider<LangCubit>.value(value: langCubit),
         ],
-        child: Scaffold(
-          body: MdocReaderResultView(
-            result: result,
-            fetchIssuerMetadata:
-                fetchIssuerMetadata ?? (url) async => throw Exception('none'),
+        child: Builder(
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: locale,
+            child: Scaffold(
+              body: MdocReaderResultView(
+                result: result,
+                fetchIssuerMetadata:
+                    fetchIssuerMetadata ??
+                    (url) async => throw Exception('none'),
+                credentialMetadata: credentialMetadata,
+              ),
+            ),
           ),
         ),
       ),
@@ -233,6 +243,108 @@ void main() {
       expect(find.byType(CredentialShareCard), findsOneWidget);
     });
 
+    group('reader request metadata', () {
+      const diploma = ReaderDocument(
+        docType: _diplomaDocType,
+        nameSpaces: {
+          _diplomaDocType: {'family_name': 'DOE', 'given_name': 'Jane'},
+        },
+      );
+
+      testWidgets('labels the elements and names the card in French', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          const ReaderResult(documents: [diploma]),
+          credentialMetadata: _diplomaMetadata(),
+          locale: const Locale('fr'),
+        );
+
+        expect(find.text('Attestation de réussite au diplôme'), findsOneWidget);
+        expect(find.textContaining('Nom'), findsOneWidget);
+        expect(find.textContaining('Prénom'), findsOneWidget);
+        expect(find.textContaining('Family Name'), findsNothing);
+      });
+
+      testWidgets('labels the elements and names the card in English', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          const ReaderResult(documents: [diploma]),
+          credentialMetadata: _diplomaMetadata(),
+        );
+
+        expect(find.text('Certificate of degree completion'), findsOneWidget);
+        expect(find.textContaining('Family name'), findsOneWidget);
+        expect(find.textContaining('Given name'), findsOneWidget);
+      });
+
+      testWidgets('wins over the issuer metadata', (tester) async {
+        var fetched = false;
+        await pump(
+          tester,
+          ReaderResult(
+            documents: [
+              ReaderDocument(
+                docType: _diplomaDocType,
+                nameSpaces: diploma.nameSpaces,
+                issuerCertificateChain: [base64.decode(pki.testDs)],
+              ),
+            ],
+          ),
+          credentialMetadata: _diplomaMetadata(),
+          fetchIssuerMetadata: (url) async {
+            fetched = true;
+            return OpenIdConfiguration.fromJson(
+              _decoded(const {
+                'credential_issuer': 'https://issuer.example/diploma',
+                'credential_configurations_supported': {
+                  'diploma': {
+                    'format': 'mso_mdoc',
+                    'doctype': _diplomaDocType,
+                    'credential_metadata': {
+                      'display': [
+                        {'name': 'Issuer diploma', 'locale': 'en'},
+                      ],
+                      'claims': [
+                        {
+                          'path': [_diplomaDocType, 'family_name'],
+                          'display': [
+                            {'name': 'Surname', 'locale': 'en'},
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                },
+              }),
+            );
+          },
+        );
+        await tester.pump();
+
+        expect(fetched, isTrue);
+        expect(find.text('Certificate of degree completion'), findsOneWidget);
+        expect(find.textContaining('Family name'), findsOneWidget);
+        expect(find.textContaining('Surname'), findsNothing);
+      });
+
+      testWidgets('without metadata for the document type, labels the '
+          'elements from their identifiers', (tester) async {
+        await pump(
+          tester,
+          const ReaderResult(documents: [diploma]),
+          credentialMetadata: {'org.example.other.1': _diplomaMetadata()},
+        );
+
+        expect(find.text(_diplomaDocType), findsOneWidget);
+        expect(find.textContaining('Family Name'), findsOneWidget);
+        expect(find.textContaining('Given Name'), findsOneWidget);
+      });
+    });
+
     group('issuer', () {
       // Signed by an IACA whose chain fails the ISO/IEC 18013-5 profile.
       final signedDocument = ReaderDocument(
@@ -355,6 +467,45 @@ void main() {
     });
   });
 }
+
+const _diplomaDocType = 'com.bcdiploma.attestation-reussite-diplome.1';
+
+/// The `credential_metadata` of the diploma reader request, as the backend
+/// configuration sends it.
+Map<String, dynamic> _diplomaMetadata() => _decoded(const {
+  _diplomaDocType: {
+    'display': [
+      {
+        'name': 'Attestation de réussite au diplôme',
+        'locale': 'fr-FR',
+        'background_color': '#003399',
+        'text_color': '#FFFFFF',
+      },
+      {
+        'name': 'Certificate of degree completion',
+        'locale': 'en-US',
+        'background_color': '#003399',
+        'text_color': '#FFFFFF',
+      },
+    ],
+    'claims': [
+      {
+        'path': [_diplomaDocType, 'family_name'],
+        'display': [
+          {'name': 'Nom', 'locale': 'fr-FR'},
+          {'name': 'Family name', 'locale': 'en-US'},
+        ],
+      },
+      {
+        'path': [_diplomaDocType, 'given_name'],
+        'display': [
+          {'name': 'Prénom', 'locale': 'fr-FR'},
+          {'name': 'Given name', 'locale': 'en-US'},
+        ],
+      },
+    ],
+  },
+});
 
 Map<String, dynamic> _decoded(Map<String, dynamic> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
