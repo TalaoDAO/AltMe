@@ -31,9 +31,12 @@ class MdocPresentView extends StatelessWidget {
       ),
     );
     if (!canPresent) {
-      return ProximityMessage(
-        icon: Icons.contactless_outlined,
-        text: context.l10n.mdocPresentNoAttestation,
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: ProximityMessage(
+          icon: Icons.contactless_outlined,
+          text: context.l10n.mdocPresentNoAttestation,
+        ),
       );
     }
     return BlocProvider(
@@ -68,7 +71,6 @@ class MdocProximityView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     return BlocConsumer<MdocProximityCubit, MdocProximityState>(
       // Like an OIDC4VP presentation, success is a snackbar on the
       // dashboard rather than a screen of its own.
@@ -92,27 +94,11 @@ class MdocProximityView extends StatelessWidget {
       },
       builder: (context, state) {
         final cubit = context.read<MdocProximityCubit>();
-        return switch (state.session) {
-          ProximityPreparing() => ProximityWaiting(l10n.mdocProximityPreparing),
-          ProximityConnected() => ProximityWaiting(l10n.mdocProximityConnected),
-          ProximitySending() => ProximityWaiting(l10n.mdocProximitySending),
-          ProximityShowQrCode(:final uri) => _QrCode(uri: uri),
-          ProximityBluetoothRequired(:final authorization) => ProximityMessage(
-            icon: Icons.bluetooth_disabled,
-            text: authorization
-                ? l10n.mdocProximityBluetoothPermission
-                : l10n.mdocProximityBluetoothOff,
-            actions: [
-              if (authorization)
-                MyOutlinedButton(
-                  text: l10n.mdocProximityOpenSettings,
-                  onPressed: openAppSettings,
-                ),
-              MyElevatedButton(text: l10n.tryAgain, onPressed: cubit.restart),
-            ],
-          ),
-          ProximityRequest(:final documents) => MdocRequestView(
-            documents: documents,
+        final session = state.session;
+        // The request fills the tab with its own background and padding.
+        if (session is ProximityRequest) {
+          return MdocRequestView(
+            documents: session.documents,
             candidates: state.candidates,
             reader: state.reader,
             onShare: cubit.approve,
@@ -120,29 +106,60 @@ class MdocProximityView extends StatelessWidget {
               await cubit.decline();
               if (context.mounted) Navigator.of(context).pop();
             },
-          ),
-          // The listener pops back to the dashboard.
-          ProximitySuccess() => const SizedBox.shrink(),
-          ProximityFailure(:final reason, :final message) => ProximityMessage(
-            icon: Icons.error_outline,
-            text: switch (reason) {
-              ProximityFailureReason.timeout => l10n.mdocProximityTimeout,
-              ProximityFailureReason.readerDisconnected =>
-                l10n.mdocProximityReaderDisconnected,
-              ProximityFailureReason.error => l10n.mdocProximityError,
-            },
-            detail: message,
-            actions: [
-              MyElevatedButton(text: l10n.tryAgain, onPressed: cubit.restart),
-              MyOutlinedButton(
-                text: l10n.close,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        };
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: _sessionView(context, state),
+        );
       },
     );
+  }
+
+  Widget _sessionView(BuildContext context, MdocProximityState state) {
+    final l10n = context.l10n;
+    final cubit = context.read<MdocProximityCubit>();
+    return switch (state.session) {
+      ProximityPreparing() => ProximityWaiting(l10n.mdocProximityPreparing),
+      ProximityConnected() => ProximityWaiting(l10n.mdocProximityConnected),
+      ProximitySending() => ProximityWaiting(l10n.mdocProximitySending),
+      ProximityShowQrCode(:final uri) => _QrCode(uri: uri),
+      ProximityBluetoothRequired(:final authorization) => ProximityMessage(
+        icon: Icons.bluetooth_disabled,
+        text: authorization
+            ? l10n.mdocProximityBluetoothPermission
+            : l10n.mdocProximityBluetoothOff,
+        actions: [
+          if (authorization)
+            MyOutlinedButton(
+              text: l10n.mdocProximityOpenSettings,
+              onPressed: openAppSettings,
+            ),
+          MyElevatedButton(text: l10n.tryAgain, onPressed: cubit.restart),
+        ],
+      ),
+      // Shown by build, before this switch.
+      ProximityRequest() => const SizedBox.shrink(),
+      // The listener pops back to the dashboard.
+      ProximitySuccess() => const SizedBox.shrink(),
+      ProximityFailure(:final reason, :final message) => ProximityMessage(
+        icon: Icons.error_outline,
+        text: switch (reason) {
+          ProximityFailureReason.timeout => l10n.mdocProximityTimeout,
+          ProximityFailureReason.readerDisconnected =>
+            l10n.mdocProximityReaderDisconnected,
+          ProximityFailureReason.error => l10n.mdocProximityError,
+        },
+        detail: message,
+        actions: [
+          MyElevatedButton(text: l10n.tryAgain, onPressed: cubit.restart),
+          MyOutlinedButton(
+            text: l10n.close,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    };
   }
 }
 

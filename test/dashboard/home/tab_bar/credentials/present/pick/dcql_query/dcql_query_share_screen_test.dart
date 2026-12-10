@@ -6,16 +6,19 @@ import 'package:altme/app/shared/enum/type/language_type.dart';
 import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/present/pick/dcql_query/dcql_query_pick_page.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:altme/oidc4vc/helper_function/mdoc_credential_data.dart';
+import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
+import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:platform_p256_keys/platform_p256_keys.dart';
@@ -184,6 +187,7 @@ void main() {
     Widget buildSubject({
       required Map<String, dynamic> query,
       required List<CredentialModel> stored,
+      VerifierTrustInfo? verifierTrustInfo,
     }) {
       when(() => credentialsCubit.state).thenReturn(
         CredentialsState(status: CredentialsStatus.idle, credentials: stored),
@@ -209,6 +213,7 @@ void main() {
             issuer: Issuer.emptyIssuer('verifier.example'),
             inputDescriptorIndex: 0,
             credentialsToBePresented: const [],
+            verifierTrustInfo: verifierTrustInfo,
           ),
         ),
       );
@@ -218,6 +223,13 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(subject);
+      // The theme's Nunito weights load from the assets in the background:
+      // wait for them and for the relayout they announce, which would
+      // otherwise still be pending when the first test ends.
+      await tester.runAsync(() async {
+        await GoogleFonts.pendingFonts();
+        await Future<void>.delayed(Duration.zero);
+      });
       await tester.pumpAndSettle();
     }
 
@@ -230,7 +242,7 @@ void main() {
       );
 
       expect(find.text('Review the request'), findsOneWidget);
-      expect(find.text('Data shared from this attestation'), findsOneWidget);
+      expect(find.text('Data to be shared'), findsOneWidget);
       expect(
         find.byWidgetPredicate(
           (widget) => widget is MyElevatedButton && widget.text == 'Share',
@@ -239,7 +251,58 @@ void main() {
       );
     });
 
-    testWidgets('lists only the labels of the requested data, folded', (
+    testWidgets('closes with the cross of the other screens', (tester) async {
+      await pump(
+        tester,
+        buildSubject(query: _sdJwtQuery, stored: [_qesAttestation()]),
+      );
+
+      expect(find.byTooltip('Close'), findsOneWidget);
+      expect(find.byType(WhiteCloseButton), findsNothing);
+    });
+
+    testWidgets('names the verifier with its trust mark', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(
+        tester,
+        buildSubject(
+          query: _sdJwtQuery,
+          stored: [_qesAttestation()],
+          verifierTrustInfo: const VerifierTrustInfo(
+            name: 'Generalitat',
+            isTrusted: true,
+          ),
+        ),
+      );
+
+      expect(find.text('Requested by'), findsOneWidget);
+      expect(find.text('Generalitat'), findsOneWidget);
+      expect(find.bySemanticsLabel('Verified organisation'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('an untrusted verifier gets the warning mark', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(
+        tester,
+        buildSubject(
+          query: _sdJwtQuery,
+          stored: [_qesAttestation()],
+          verifierTrustInfo: const VerifierTrustInfo(
+            name: 'verifier.example',
+            isTrusted: false,
+          ),
+        ),
+      );
+
+      expect(
+        find.bySemanticsLabel('Organisation not verified'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets("has no verifier card without the verifier's details", (
       tester,
     ) async {
       await pump(
@@ -247,53 +310,25 @@ void main() {
         buildSubject(query: _sdJwtQuery, stored: [_qesAttestation()]),
       );
 
-      expect(find.text('QTSP user identifier'), findsOneWidget);
-      expect(find.text('Signing credential identifier'), findsOneWidget);
-      // Not asked for, so not listed.
-      expect(find.text('Signaturequalifier'), findsNothing);
-      // Folded: no value.
-      expect(find.text('C_1235'), findsNothing);
-      expect(find.text('DF6757874'), findsNothing);
+      expect(find.text('Requested by'), findsNothing);
     });
 
-    testWidgets(
-      'a tap unfolds the value of one row and a second tap folds it',
-      (tester) async {
-        await pump(
-          tester,
-          buildSubject(query: _sdJwtQuery, stored: [_qesAttestation()]),
-        );
-
-        await tester.tap(find.text('QTSP user identifier'));
-        await tester.pumpAndSettle();
-        expect(find.text('C_1235'), findsOneWidget);
-        expect(find.text('DF6757874'), findsNothing);
-
-        await tester.tap(find.text('QTSP user identifier'));
-        await tester.pumpAndSettle();
-        expect(find.text('C_1235'), findsNothing);
-      },
-    );
-
-    testWidgets('a row is operable by a screen reader', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('shows the credential name and each requested value', (
+      tester,
+    ) async {
       await pump(
         tester,
         buildSubject(query: _sdJwtQuery, stored: [_qesAttestation()]),
       );
 
-      SemanticsData row() => tester
-          .getSemantics(find.text('QTSP user identifier'))
-          .getSemanticsData();
-
-      // The row is a tappable control that says whether it is unfolded.
-      expect(row().hasAction(SemanticsAction.tap), isTrue);
-      expect(row().hint, 'Collapsed');
-
-      await tester.tap(find.text('QTSP user identifier'));
-      await tester.pumpAndSettle();
-      expect(row().hint, 'Expanded');
-      handle.dispose();
+      expect(find.byType(CredentialSummaryCard), findsOneWidget);
+      expect(find.text('QTSP user identifier'), findsOneWidget);
+      expect(find.text('Signing credential identifier'), findsOneWidget);
+      expect(find.text('C_1235'), findsOneWidget);
+      expect(find.text('DF6757874'), findsOneWidget);
+      // Not asked for, so not listed.
+      expect(find.text('Signaturequalifier'), findsNothing);
+      expect(find.byType(ExpansionTile), findsNothing);
     });
 
     testWidgets('an mdoc shows the same labels and layout as an SD-JWT', (
@@ -305,20 +340,14 @@ void main() {
       );
 
       expect(find.text('Review the request'), findsOneWidget);
-      expect(find.text('Data shared from this attestation'), findsOneWidget);
-      // One folded row per requested claim, none with its value.
-      expect(find.byType(ExpansionTile), findsNWidgets(2));
+      expect(find.text('Data to be shared'), findsOneWidget);
       // No display in the metadata: the element's own name, readable.
       expect(find.text('Family Name'), findsOneWidget);
       expect(find.text('Age Over 18'), findsOneWidget);
-      expect(find.text('Doe'), findsNothing);
-
-      await tester.tap(find.byType(ExpansionTile).first);
-      await tester.pumpAndSettle();
       expect(find.text('Doe'), findsOneWidget);
     });
 
-    testWidgets('unfolds an image claim as a picture, not its data: URI', (
+    testWidgets('shows an image claim as a picture, not its data: URI', (
       tester,
     ) async {
       await pump(
@@ -340,25 +369,23 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Portrait'));
-      await tester.pumpAndSettle();
-
-      final row = find.byType(ExpansionTile);
+      expect(find.text('Portrait'), findsOneWidget);
+      final rows = find.byType(ClaimRows);
       expect(
-        find.descendant(of: row, matching: find.byType(Image)),
+        find.descendant(of: rows, matching: find.byType(Image)),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: row,
+          of: rows,
           matching: find.textContaining('data:image', findRichText: true),
         ),
         findsNothing,
       );
     });
 
-    testWidgets('puts the radio under the card, at the end, with several '
-        'candidates', (tester) async {
+    testWidgets('puts the check box of the acceptance screen at the end of '
+        'the card, with several candidates', (tester) async {
       await pump(
         tester,
         buildSubject(
@@ -370,87 +397,61 @@ void main() {
         ),
       );
 
-      final radios = find.byWidgetPredicate(
-        (widget) =>
-            widget is Icon &&
-            (widget.icon == Icons.radio_button_checked ||
-                widget.icon == Icons.radio_button_off),
-      );
-      expect(radios, findsNWidgets(2));
+      final marks = find.byType(SelectionCheckBox);
+      bool checked(int index) =>
+          tester.widget<SelectionCheckBox>(marks.at(index)).checked;
+      expect(marks, findsNWidgets(2));
       // The first match is picked.
-      expect(
-        tester.widget<Icon>(radios.first).icon,
-        Icons.radio_button_checked,
-      );
-      expect(tester.widget<Icon>(radios.last).icon, Icons.radio_button_off);
+      expect(checked(0), isTrue);
+      expect(checked(1), isFalse);
 
-      final card = find.byType(Card).first;
+      final card = find.byType(CredentialSummaryCard).first;
       final image = find.byType(CredentialCardImage).first;
-      final radio = tester.getRect(radios.first);
-      // Under the picture, not beside it, and at the end of the card.
-      expect(radio.top, greaterThanOrEqualTo(tester.getRect(image).bottom));
-      expect(tester.getRect(card).right - radio.right, lessThan(24));
+      final mark = tester.getRect(marks.first);
+      // Beside the picture, at the end of the card.
+      expect(mark.left, greaterThanOrEqualTo(tester.getRect(image).right));
+      expect(tester.getRect(card).right - mark.right, lessThan(32));
 
-      await tester.tap(radios.last);
+      await tester.tap(marks.last);
       await tester.pumpAndSettle();
-      expect(tester.widget<Icon>(radios.last).icon, Icons.radio_button_checked);
+      expect(checked(1), isTrue);
 
       // A tap on a card's picture picks it too.
       await tester.tap(image);
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<Icon>(radios.first).icon,
-        Icons.radio_button_checked,
-      );
-      expect(tester.widget<Icon>(radios.last).icon, Icons.radio_button_off);
-
-      // Anywhere on the card picks it, e.g. the label above its data...
-      final secondCardLabel = find.text('Data shared from this attestation');
-      await tester.ensureVisible(secondCardLabel.last);
-      await tester.tap(secondCardLabel.last);
-      await tester.pumpAndSettle();
-      expect(tester.widget<Icon>(radios.last).icon, Icons.radio_button_checked);
-
-      // ...but a data row only unfolds.
-      await tester.ensureVisible(find.byType(ExpansionTile).first);
-      await tester.tap(find.byType(ExpansionTile).first);
-      await tester.pumpAndSettle();
-      expect(tester.widget<Icon>(radios.last).icon, Icons.radio_button_checked);
+      expect(checked(0), isTrue);
+      expect(checked(1), isFalse);
     });
 
-    testWidgets('has no radio with a single candidate', (tester) async {
+    testWidgets('has no check box with a single candidate', (tester) async {
       await pump(
         tester,
         buildSubject(query: _sdJwtQuery, stored: [_qesAttestation()]),
       );
 
-      expect(find.byIcon(Icons.radio_button_checked), findsNothing);
-      expect(find.byIcon(Icons.radio_button_off), findsNothing);
+      expect(find.byType(SelectionCheckBox), findsNothing);
     });
 
     for (final (name, query, stored) in [
       ('sd_jwt', _sdJwtQuery, () async => _qesAttestation()),
       ('mdoc', _mdocQuery, _mdl),
     ]) {
-      testWidgets('golden: $name, folded and with one row unfolded', (
-        tester,
-      ) async {
+      testWidgets('golden: $name', (tester) async {
         await pump(
           tester,
-          buildSubject(query: query, stored: [await stored()]),
+          buildSubject(
+            query: query,
+            stored: [await stored()],
+            verifierTrustInfo: const VerifierTrustInfo(
+              name: 'Generalitat Valenciana',
+              isTrusted: true,
+            ),
+          ),
         );
 
         await expectLater(
           find.byType(DcqlQueryOfferPickView),
-          matchesGoldenFile('goldens/share_screen/${name}_folded.png'),
-        );
-
-        await tester.tap(find.byType(ExpansionTile).first);
-        await tester.pumpAndSettle();
-
-        await expectLater(
-          find.byType(DcqlQueryOfferPickView),
-          matchesGoldenFile('goldens/share_screen/${name}_unfolded.png'),
+          matchesGoldenFile('goldens/share_screen/$name.png'),
         );
       });
     }

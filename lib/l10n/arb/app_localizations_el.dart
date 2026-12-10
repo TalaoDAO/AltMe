@@ -3241,6 +3241,12 @@ class AppLocalizationsEl extends AppLocalizations {
       'Επιλέξτε τα πιστοποιητικά που θέλετε να αποκτήσετε';
 
   @override
+  String get credentialPickSelectTitle => 'Επιλέξτε πιστοποιητικά';
+
+  @override
+  String get credentialPickAvailable => 'Διαθέσιμα πιστοποιητικά';
+
+  @override
   String get credentialShareTitle => 'Εξέταση του αιτήματος';
 
   @override
@@ -3406,6 +3412,12 @@ class AppLocalizationsEl extends AppLocalizations {
   String get purposeLabel => 'Σκοπός';
 
   @override
+  String get requestedByLabel => 'Ζητήθηκε από';
+
+  @override
+  String get sharedDataTitle => 'Δεδομένα που θα κοινοποιηθούν';
+
+  @override
   String get shareInformationTitle =>
       'Θέλετε να μοιραστείτε τις πληροφορίες σας;';
 
@@ -3520,6 +3532,9 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get mdocReaderDocumentVerified =>
       'Issuer and device signatures verified';
+
+  @override
+  String get mdocReaderSharedDataTitle => 'Δεδομένα που λήφθηκαν';
 
   @override
   String get mdocReaderNotVerified => 'Not verified';

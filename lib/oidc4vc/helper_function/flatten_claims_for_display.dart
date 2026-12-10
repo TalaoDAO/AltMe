@@ -3,6 +3,37 @@ import 'dart:convert';
 import 'package:altme/app/shared/helper_functions/get_display.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vc/widget/claim_list.dart';
+import 'package:selective_disclosure_jwt/selective_disclosure_jwt.dart';
+
+/// The registered and SD-JWT housekeeping claims, which are not data about
+/// the holder.
+const _excludedSdJwtClaimKeys = {
+  '_sd',
+  '_sd_alg',
+  'cnf',
+  'iss',
+  'sub',
+  'iat',
+  'nbf',
+  'exp',
+  'jti',
+  'vct',
+  'vct#integrity',
+  'status',
+};
+
+/// The claims of an SD-JWT credential with every disclosure applied, or
+/// `null` when [credentialModel] is not one. The stored `data` holds only
+/// what is not selectively disclosable: the values are in the disclosures.
+Map<String, dynamic>? _disclosedClaims(CredentialModel credentialModel) {
+  final jwt = credentialModel.jwt;
+  if (jwt == null || !jwt.contains('~')) return null;
+  try {
+    return SdJwtHandlerV1().unverifiedDecode(sdJwtToken: jwt).claims;
+  } catch (_) {
+    return null;
+  }
+}
 
 const _excludedTopLevelClaimKeys = {
   'id',
@@ -74,8 +105,12 @@ List<ClaimEntry> buildTranslatedClaims({
   final claimsList =
       credentialSupported?['credential_metadata']?['claims'] ??
       credentialSupported?['claims'];
+  final disclosed = _disclosedClaims(credentialModel);
 
   if (claimsList is! List || claimsList.isEmpty) {
+    if (disclosed != null) {
+      return _flatten(disclosed, excludeTopLevel: _excludedSdJwtClaimKeys);
+    }
     final claims = flattenClaimsForDisplay(credentialModel.data);
     return claims;
   }
@@ -89,6 +124,7 @@ List<ClaimEntry> buildTranslatedClaims({
     // mso_mdoc data elements live under credentialSubject, keyed by name
     // space, while their claim paths start at the name space.
     final value =
+        _valueAtPath(disclosed, path) ??
         _valueAtPath(credentialModel.data, path) ??
         _valueAtPath(credentialModel.data['credentialSubject'], path);
     if (value == null) continue;
@@ -108,9 +144,10 @@ List<ClaimEntry> buildTranslatedClaims({
     );
   }
 
-  return entries.isEmpty
-      ? flattenClaimsForDisplay(credentialModel.data)
-      : entries;
+  if (entries.isNotEmpty) return entries;
+  return disclosed != null
+      ? _flatten(disclosed, excludeTopLevel: _excludedSdJwtClaimKeys)
+      : flattenClaimsForDisplay(credentialModel.data);
 }
 
 dynamic _valueAtPath(dynamic data, List<dynamic> path) {

@@ -6,10 +6,13 @@ import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/present/pick/dcql_query/dcql_helper.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/present/pick/dcql_query/dcql_mdoc_helper.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
 import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
+import 'package:altme/oidc4vc/widget/claim_list.dart';
+import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:dcql/dcql.dart';
@@ -219,15 +222,44 @@ class _DcqlQueryOfferPickViewState extends State<DcqlQueryOfferPickView> {
       ];
       if (_reviewsSeen < reviews.length) return reviews[_reviewsSeen];
 
+      final colorScheme = Theme.of(context).colorScheme;
+      final verifier = widget.verifierTrustInfo;
       return BasePage(
         title: l10n.credentialShareTitle,
         titleAlignment: Alignment.topCenter,
-        titleTrailing: const WhiteCloseButton(),
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        appBarHeight: 64,
+        // A placeholder at the start keeps the close button at the end.
+        titleLeading: const SizedBox(width: 48),
+        titleTrailing: IconButton(
+          tooltip: l10n.close,
+          icon: const Icon(Icons.close),
+          color: colorScheme.onSurface,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        backgroundColor: colorScheme.reviewBackground,
+        appBarBackgroundColor: colorScheme.reviewBackground,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
+          spacing: 16,
           children: [
+            if (verifier != null)
+              EntityCard(
+                label: l10n.requestedByLabel,
+                name: verifier.name,
+                leading: verifier.logoUri == null
+                    ? null
+                    : EntityLogo(logoUri: verifier.logoUri!),
+                trailing: verifier.trustedListEnabled
+                    ? TrustedMark(
+                        isTrusted: verifier.isTrusted,
+                        label: verifier.isTrusted
+                            ? l10n.verifiedOrganisationLabel
+                            : l10n.organisationNotVerifiedLabel,
+                      )
+                    : null,
+              ),
             for (final item in transactionData)
               transactionHandlers.of(item).buildConsent(context, item),
             VerifiableCredentialsColumn(
@@ -412,9 +444,13 @@ class _DcqlQueryFailureView extends StatelessWidget {
           ],
         ),
       ),
-      navigation: MyElevatedButton(
-        text: l10n.close,
-        onPressed: () => Navigator.of(context).pop(),
+      // The padding of the share screen's button, so both read the same.
+      navigation: Padding(
+        padding: const EdgeInsets.all(16),
+        child: MyElevatedButton(
+          text: l10n.close,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
     );
   }
@@ -569,8 +605,9 @@ class VerifiableCredentialsColumn extends StatelessWidget {
     final errorColor = Theme.of(context).colorScheme.error;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
+      spacing: 16,
       children: [
         if (!result.fulfilled)
           Padding(
@@ -623,9 +660,8 @@ class VerifiableCredentialsColumn extends StatelessWidget {
   }
 }
 
-/// A credential the verifier asks for: its card, then a folded list of the
-/// data the request asks for. Each row shows the label of one claim and
-/// unfolds its value on a tap.
+/// A credential the verifier asks for: its summary card, then the data the
+/// request asks for, each value shown beside its label.
 class _CredentialTile extends StatelessWidget {
   const _CredentialTile({
     required this.credentialModel,
@@ -650,21 +686,29 @@ class _CredentialTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final languageCode = context.read<LangCubit>().state.locale.languageCode;
-    final textTheme = Theme.of(context).textTheme;
 
-    return CredentialShareCard(
-      credentialModel: credentialModel,
-      onTap: selected == null ? null : onSelected,
-      belowImage: selected == null
-          ? null
-          : CredentialSelectionMark(selected: selected!),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 20,
       children: [
-        Text(context.l10n.dcqlSharedDataLabel, style: textTheme.bodySmall),
-        for (final path in requestedPaths)
-          FoldedClaim(
-            title: _translatedTitle(credentialModel, path, languageCode),
-            value: _valueLabel(credential.getValueByPath(path) ?? '—'),
-          ),
+        CredentialSummaryCard(
+          credentialModel: credentialModel,
+          onTap: selected == null ? null : onSelected,
+          trailing: selected == null
+              ? null
+              : CredentialSelectionMark(selected: selected!),
+        ),
+        ClaimRows(
+          title: context.l10n.sharedDataTitle,
+          claims: [
+            for (final path in requestedPaths)
+              ClaimEntry(
+                label: _translatedTitle(credentialModel, path, languageCode),
+                value: _valueLabel(credential.getValueByPath(path) ?? '—'),
+              ),
+          ],
+        ),
       ],
     );
   }

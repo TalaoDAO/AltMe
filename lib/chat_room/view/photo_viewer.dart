@@ -31,6 +31,10 @@ class PhotoViewer extends StatelessWidget {
             Center(
               child: PhotoView(
                 imageProvider: imageProvider,
+                // The page's colour, light or dark, not the package's black.
+                backgroundDecoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                ),
                 loadingBuilder: (context, event) => const Center(
                   child: SizedBox(
                     width: 20,
@@ -45,7 +49,7 @@ class PhotoViewer extends StatelessWidget {
               textDirection: Directionality.of(context),
               top: 56,
               child: CloseButton(
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 onPressed: () {
                   Navigator.of(context).pop();
                 },

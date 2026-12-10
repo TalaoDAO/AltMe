@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 class ClaimEntry {
-  const ClaimEntry({required this.label, required this.value});
+  const ClaimEntry({required this.label, required this.value, this.note});
 
   final String label;
   final String value;
+
+  /// Said under the label, e.g. that the reader will keep the value.
+  final String? note;
 }
 
 /// Renders exactly the claim name/value pairs that will be included in a

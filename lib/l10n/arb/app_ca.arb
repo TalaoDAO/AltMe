@@ -1146,6 +1146,8 @@
   "keyBindingHeader": "Encapçalament de vinculació de clau",
   "keyBindingPayload": "Càrrega útil de vinculació de clau",
   "ebsiV4DecentralizedId": "ID descentralitzada de la v4 d'EBSI",
+  "credentialPickSelectTitle": "Selecciona credencials",
+  "credentialPickAvailable": "Credencials disponibles",
   "credentialShareTitle": "Revisa la sol·licitud",
   "reject": "Rebutjar",
   "operation": "Operació",
@@ -1199,6 +1201,8 @@
   "organisationNotVerifiedDescription": "No s'ha pogut verificar la identitat d'aquesta organització.",
   "onlyContinueIfTrustOrganisation": "Continua només si reconeixes i confies en aquesta organització.",
   "purposeLabel": "Finalitat",
+  "requestedByLabel": "Sol·licitat per",
+  "sharedDataTitle": "Dades que es compartiran",
   "shareInformationTitle": "Vols compartir la teva informació?",
   "shareInformationSubtitle": "{verifierName} sol·licita la següent informació de la teva cartera.",
   "@shareInformationSubtitle": {
@@ -1273,5 +1277,6 @@
   "qesDocumentOneTimePassword": "Contrasenya d'un sol ús",
   "batchCopiesCount": "{count, plural, =1{1 còpia d'un sol ús} other{{count} còpies d'un sol ús}}",
   "dcqlSharedDataLabel": "Dades compartides d'aquesta atestació",
-  "walletAttestationUnavailable": "La cartera no ha pogut obtenir la seva atestació del proveïdor de la cartera. Comproveu la connexió; la cartera ho tornarà a intentar quan calgui."
+  "walletAttestationUnavailable": "La cartera no ha pogut obtenir la seva atestació del proveïdor de la cartera. Comproveu la connexió; la cartera ho tornarà a intentar quan calgui.",
+  "mdocReaderSharedDataTitle": "Dades rebudes"
 }

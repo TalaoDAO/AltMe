@@ -7,6 +7,7 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
+import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
 import 'package:altme/oidc4vc/model/credential_acceptance_data.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -231,7 +232,10 @@ void main() {
             items: [
               CredentialAcceptanceItem(
                 credentialDisplayName: 'mDL',
-                claims: const [],
+                claims: buildTranslatedClaims(
+                  credentialModel: mdl,
+                  languageCode: 'en',
+                ),
                 credentialModel: mdl,
               ),
             ],
@@ -251,12 +255,9 @@ void main() {
       );
 
       expectPortraitOnCardOnly();
-      expect(find.textContaining('Family Name'), findsOneWidget);
-      expect(find.textContaining('Portrait Capture Date'), findsOneWidget);
-      expect(
-        find.textContaining(RegExp(r'^Portrait\b(?! Capture)')),
-        findsNothing,
-      );
+      expect(find.text('Family Name'), findsOneWidget);
+      expect(find.text('Portrait Capture Date'), findsOneWidget);
+      expect(find.text('Portrait'), findsNothing);
     });
   });
 }

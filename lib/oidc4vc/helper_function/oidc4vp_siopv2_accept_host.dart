@@ -57,6 +57,22 @@ Future<void> oidc4vpSiopV2AcceptHost({
     jwtHeader = JWTDecode().decodeHeader(token: encodedData);
   }
 
+  /// The verifier's client_metadata, for the logo on the consent sheet. A
+  /// metadata that cannot be read only costs the logo.
+  Map<String, dynamic>? clientMetadata;
+  try {
+    final inRequest = response?['client_metadata'];
+    if (inRequest is Map<String, dynamic>) {
+      clientMetadata = inRequest;
+    } else if (inRequest is String) {
+      clientMetadata = jsonDecode(inRequest) as Map<String, dynamic>;
+    } else {
+      clientMetadata = await getClientMetada(uri: uri, client: client);
+    }
+  } catch (_) {
+    clientMetadata = null;
+  }
+
   /// purpose, taken from the presentation_definition when it is embedded
   /// directly in the request (no extra network round-trip)
   String? purpose;
@@ -225,6 +241,7 @@ Future<void> oidc4vpSiopV2AcceptHost({
     showPrompt: showPrompt,
     jwtHeader: jwtHeader,
     purpose: purpose,
+    clientMetadata: clientMetadata,
   ).show();
 
   // Default action if there is no prompt

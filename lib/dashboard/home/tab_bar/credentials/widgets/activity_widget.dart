@@ -19,66 +19,50 @@ class ActivityWidget extends StatelessWidget {
     final l10n = context.l10n;
     final titleColor = Theme.of(context).colorScheme.onSurface;
     final valueColor = Theme.of(context).colorScheme.onSurface;
+    final presentation = activity.presentation;
+    final acquisitionAt = activity.acquisitionAt;
+    // In a card of rows on the details screen: one row per label and value.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 5),
-        if (activity.presentation != null) ...[
+        if (presentation != null) ...[
           CredentialField(
             title: l10n.credentialDetailsOrganisation,
-            value: activity.presentation!.issuer.preferredName,
+            value: presentation.issuer.preferredName,
             titleColor: titleColor,
             valueColor: valueColor,
             padding: EdgeInsets.zero,
             showVertically: showVertically,
           ),
-          const SizedBox(height: 5),
           CredentialField(
             title: l10n.credentialDetailsPresented,
-            value: UiDate.formatDate(activity.presentation!.presentedAt),
+            value: UiDate.formatDate(presentation.presentedAt),
             titleColor: titleColor,
             valueColor: valueColor,
             padding: EdgeInsets.zero,
             showVertically: showVertically,
           ),
-          const SizedBox(height: 10),
-          Text(
-            l10n.credentialDetailsOrganisationDetail,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium!.copyWith(color: titleColor),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            activity
-                    .presentation!
-                    .issuer
-                    .organizationInfo
-                    .currentAddress
-                    .isNotEmpty
-                ? activity.presentation!.issuer.organizationInfo.currentAddress
-                : activity.presentation!.issuer.organizationInfo.website,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium!.copyWith(color: valueColor),
-            maxLines: 5,
-            overflow: TextOverflow.ellipsis,
+          CredentialField(
+            title: l10n.credentialDetailsOrganisationDetail,
+            value:
+                presentation.issuer.organizationInfo.currentAddress.isNotEmpty
+                ? presentation.issuer.organizationInfo.currentAddress
+                : presentation.issuer.organizationInfo.website,
+            titleColor: titleColor,
+            valueColor: valueColor,
+            padding: EdgeInsets.zero,
+            showVertically: showVertically,
           ),
         ],
-        if (activity.acquisitionAt != null) ...[
+        if (acquisitionAt != null)
           CredentialField(
             title: l10n.credentialDetailsInWalletSince,
-            value: UiDate.formatDate(activity.acquisitionAt),
+            value: UiDate.formatDate(acquisitionAt),
             titleColor: titleColor,
             valueColor: valueColor,
             padding: EdgeInsets.zero,
             showVertically: showVertically,
           ),
-          const SizedBox(height: 5),
-        ],
-        Divider(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.07),
-        ),
       ],
     );
   }

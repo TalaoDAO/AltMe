@@ -2,21 +2,25 @@ import 'dart:convert';
 
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
 import 'package:altme/mdoc_proximity/helpers/proximity_reader.dart';
+import 'package:altme/oidc4vc/widget/claim_list.dart';
+import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// What a reader asks for: who asks and whether the trusted list knows it,
-/// then, as on the OIDC4VP share screen, the card of each attestation that
-/// can answer a requested document with its requested data elements folded.
+/// then, as on the OIDC4VP share screen, the summary card of each attestation
+/// that can answer a requested document with its requested data elements and
+/// their values.
 ///
 /// Each requested document is answered by one of the wallet's [candidates]
-/// for its type; the user picks with the radio under the cards, or a tap on
-/// a card, when there are several. Every requested element the chosen
-/// attestation holds is shared; one it does not hold reads "—". A document
-/// with no candidate cannot be shared.
+/// for its type; the user picks with the check box at the end of the cards,
+/// or a tap on a card, when there are several. Every requested element the
+/// chosen attestation holds is shared; one it does not hold reads "—". A
+/// document with no candidate cannot be shared.
 class MdocRequestView extends StatefulWidget {
   /// Creates the view.
   const MdocRequestView({
@@ -89,73 +93,90 @@ class _MdocRequestViewState extends State<MdocRequestView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final reader = widget.reader;
     final disclosures = _disclosures();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ListView(
-            children: [
-              Text(l10n.mdocProximityRequestedBy, style: textTheme.bodyMedium),
-              Text(
-                reader.name ?? l10n.mdocProximityUnknownReader,
-                style: textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              TrustBadge(
-                isTrusted: reader.isTrusted,
-                trustedLabel: l10n.verifiedOrganisationLabel,
-                notTrustedLabel: l10n.organisationNotVerifiedLabel,
-                notTrustedDescription: reader.isTrusted
-                    ? null
-                    : l10n.organisationNotVerifiedDescription,
-              ),
-              const SizedBox(height: 16),
-              for (final document in widget.documents)
-                if (_candidatesOf(document.docType).isEmpty)
-                  _UnavailableDocument(docType: document.docType)
-                else
-                  for (final candidate in _candidatesOf(document.docType))
-                    _CandidateCard(
-                      document: document,
-                      credential: candidate,
-                      // The user picks among the candidates of a document
-                      // when it has several.
-                      selected: _candidatesOf(document.docType).length < 2
-                          ? null
-                          : _chosen[document.docType]?.id == candidate.id,
-                      onSelected: () =>
-                          setState(() => _chosen[document.docType] = candidate),
+    return ColoredBox(
+      color: colorScheme.reviewBackground,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                children: [
+                  EntityCard(
+                    label: l10n.mdocProximityRequestedBy,
+                    name: reader.name ?? l10n.mdocProximityUnknownReader,
+                    trailing: TrustedMark(
+                      isTrusted: reader.isTrusted,
+                      label: reader.isTrusted
+                          ? l10n.verifiedOrganisationLabel
+                          : l10n.organisationNotVerifiedLabel,
                     ),
-            ],
-          ),
+                  ),
+                  if (!reader.isTrusted) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.organisationNotVerifiedDescription,
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  for (final document in widget.documents)
+                    if (_candidatesOf(document.docType).isEmpty) ...[
+                      const SizedBox(height: 16),
+                      _UnavailableDocument(docType: document.docType),
+                    ] else
+                      for (final candidate in _candidatesOf(
+                        document.docType,
+                      )) ...[
+                        const SizedBox(height: 16),
+                        _CandidateCard(
+                          document: document,
+                          credential: candidate,
+                          // The user picks among the candidates of a
+                          // document when it has several.
+                          selected: _candidatesOf(document.docType).length < 2
+                              ? null
+                              : _chosen[document.docType]?.id == candidate.id,
+                          onSelected: () => setState(
+                            () => _chosen[document.docType] = candidate,
+                          ),
+                        ),
+                      ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.onlyInformationShownWillBeShared),
+            const SizedBox(height: 8),
+            MyElevatedButton(
+              text: l10n.shareInformationButtonLabel,
+              onPressed: disclosures.isEmpty
+                  ? null
+                  : () => widget.onShare(disclosures),
+            ),
+            const SizedBox(height: 8),
+            MyOutlinedButton(
+              text: l10n.dontShareLabel,
+              onPressed: widget.onDecline,
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(l10n.onlyInformationShownWillBeShared),
-        const SizedBox(height: 8),
-        MyElevatedButton(
-          text: l10n.shareInformationButtonLabel,
-          onPressed: disclosures.isEmpty
-              ? null
-              : () => widget.onShare(disclosures),
-        ),
-        const SizedBox(height: 8),
-        MyOutlinedButton(
-          text: l10n.dontShareLabel,
-          onPressed: widget.onDecline,
-        ),
-      ],
+      ),
     );
   }
 }
 
 /// An attestation that can answer a requested document, as on the OIDC4VP
-/// share screen: its card, then a folded row per requested element. With
-/// several candidates, a radio under the card, and a tap on the card picks
-/// it.
+/// share screen: its summary card, then a row per requested element with its
+/// value. With several candidates, a check box at the end of the card, and a
+/// tap on the card picks it.
 class _CandidateCard extends StatelessWidget {
   const _CandidateCard({
     required this.document,
@@ -178,24 +199,34 @@ class _CandidateCard extends StatelessWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final selected = this.selected;
 
-    return CredentialShareCard(
-      credentialModel: credential,
-      onTap: selected == null ? null : onSelected,
-      belowImage: selected == null
-          ? null
-          : CredentialSelectionMark(selected: selected),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 20,
       children: [
-        Text(
-          l10n.dcqlSharedDataLabel,
-          style: Theme.of(context).textTheme.bodySmall,
+        CredentialSummaryCard(
+          credentialModel: credential,
+          onTap: selected == null ? null : onSelected,
+          trailing: selected == null
+              ? null
+              : CredentialSelectionMark(selected: selected),
         ),
-        for (final ns in document.nameSpaces.entries)
-          for (final element in ns.value.entries)
-            FoldedClaim(
-              title: credential.mdocLabel(ns.key, element.key, languageCode),
-              value: _display(credential.mdocValue(ns.key, element.key)),
-              note: element.value ? l10n.mdocProximityWillRetain : null,
-            ),
+        ClaimRows(
+          title: l10n.sharedDataTitle,
+          claims: [
+            for (final ns in document.nameSpaces.entries)
+              for (final element in ns.value.entries)
+                ClaimEntry(
+                  label: credential.mdocLabel(
+                    ns.key,
+                    element.key,
+                    languageCode,
+                  ),
+                  value: _display(credential.mdocValue(ns.key, element.key)),
+                  note: element.value ? l10n.mdocProximityWillRetain : null,
+                ),
+          ],
+        ),
       ],
     );
   }
@@ -216,20 +247,11 @@ class _UnavailableDocument extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            Icons.block,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          title: Text(docType),
-          subtitle: Text(context.l10n.mdocProximityDocumentUnavailable),
-        ),
-      ),
+    final colorScheme = Theme.of(context).colorScheme;
+    return EntityCard(
+      name: docType,
+      label: context.l10n.mdocProximityDocumentUnavailable,
+      leading: Icon(Icons.block, color: colorScheme.error),
     );
   }
 }

@@ -242,7 +242,7 @@ void main() {
       await pumpDetails(tester, mdl);
 
       expectPortraitOnCardOnly();
-      // Each claim is one SelectableText: title and value.
+      // Each claim is a row: its label, then its value.
       expect(find.textContaining('Family Name'), findsOneWidget);
       expect(find.textContaining('Portrait Capture Date'), findsOneWidget);
       expect(
@@ -268,6 +268,47 @@ void main() {
         find.byType(CredentialsDetailsView),
         matchesGoldenFile('goldens/pid_sd_jwt_with_portrait_details.png'),
       );
+    });
+
+    testWidgets('lists the data as rows of a card: label at the start, '
+        'value in bold at the end', (tester) async {
+      await pumpDetails(tester, pid);
+
+      final card = find.byType(ClaimRowsCard);
+      expect(card, findsOneWidget);
+      final label = find.descendant(
+        of: card,
+        matching: find.text('Family Name'),
+      );
+      final value = find.descendant(
+        of: card,
+        matching: find.text('Papadopoulos'),
+      );
+      expect(label, findsOneWidget);
+      expect(value, findsOneWidget);
+      expect(
+        tester.getCenter(value).dx,
+        greaterThan(tester.getCenter(label).dx),
+      );
+      // find.text finds the EditableText inside the SelectableText.
+      expect(
+        tester.widget<EditableText>(value).style.fontWeight,
+        FontWeight.w700,
+      );
+      // A group whose entry has no label of its own is one row.
+      expect(find.text('Place of Birth'), findsOneWidget);
+      // The address holds the same locality, also on one row.
+      final locality = find.text('Amarousio Attikis');
+      final localityRows = [
+        for (var i = 0; i < locality.evaluate().length; i++)
+          tester.getCenter(locality.at(i)).dy,
+      ];
+      for (final label in ['Place of Birth', 'Address']) {
+        expect(
+          localityRows,
+          anyElement(closeTo(tester.getCenter(find.text(label)).dy, 1)),
+        );
+      }
     });
 
     testWidgets('shows the portrait full screen on tap', (tester) async {

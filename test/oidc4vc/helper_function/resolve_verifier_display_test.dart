@@ -77,4 +77,34 @@ void main() {
       expect(display.name, 'verifier.example');
     });
   });
+
+  VerifierDisplayInfo resolve(Map<String, dynamic>? clientMetadata) =>
+      resolveVerifierDisplay(
+        jwtHeader: null,
+        trustedEntity: null,
+        fallbackHost: 'verifier.example',
+        clientMetadata: clientMetadata,
+      );
+
+  group('resolveVerifierDisplay logo', () {
+    test('takes the logo_uri of the client metadata', () {
+      final info = resolve({'logo_uri': 'https://verifier.example/logo.png'});
+      expect(info.name, 'verifier.example');
+      expect(info.logoUri, 'https://verifier.example/logo.png');
+    });
+
+    test('has no logo without client metadata or logo_uri', () {
+      expect(resolve(null).logoUri, isNull);
+      expect(resolve({'client_name': 'x'}).logoUri, isNull);
+    });
+
+    test('ignores a logo_uri that is not an http(s) address', () {
+      expect(resolve({'logo_uri': 'file:///etc/passwd'}).logoUri, isNull);
+      expect(
+        resolve({'logo_uri': 'data:image/png;base64,AAAA'}).logoUri,
+        isNull,
+      );
+      expect(resolve({'logo_uri': 42}).logoUri, isNull);
+    });
+  });
 }

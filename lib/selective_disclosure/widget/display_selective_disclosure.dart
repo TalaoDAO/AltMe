@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:altme/app/shared/constants/parameters.dart';
 import 'package:altme/app/shared/extension/iterable_extension.dart';
 import 'package:altme/app/shared/helper_functions/value_type_if_null.dart';
+import 'package:altme/app/shared/widget/base/claim_rows_scope.dart';
 import 'package:altme/app/shared/widget/base/credential_field.dart';
 import 'package:altme/app/shared/widget/transparent_ink_well.dart';
 import 'package:altme/dashboard/dashboard.dart';
@@ -91,8 +92,34 @@ class DisplaySelectiveDisclosureValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rows = ClaimRowsScope.of(context);
     final List<Widget> widgetList = [];
     for (final element in disclosure.entries) {
+      // In a card of rows, a labelled group whose entries have no label of
+      // their own (e.g. place_of_birth.locality) is one row: the group's
+      // label, then its values.
+      if (rows &&
+          element.value is Map<String, dynamic> &&
+          element.value['hasCheckbox'] != true &&
+          !element.key.startsWith(Parameters.doNotDisplayMe)) {
+        // The entries are under 'value', or, for a group, the map itself.
+        final group = element.value['value'] ?? element.value;
+        if (_unlabelledValues(group) case final values?) {
+          widgetList.add(
+            CredentialField(
+              title: element.key,
+              value: values.join('\n'),
+              showVertically: showVertically,
+            ),
+          );
+          continue;
+        }
+      }
+      // Under a heading that is not shown, as an mdoc's name space, the
+      // rows of a card are not indented.
+      final indent = rows && element.key.startsWith(Parameters.doNotDisplayMe)
+          ? 0.0
+          : 8.0;
       if (element.value is Map<String, dynamic>) {
         if (element.value['value'] is Map<String, dynamic>) {
           widgetList.add(
@@ -101,7 +128,7 @@ class DisplaySelectiveDisclosureValue extends StatelessWidget {
               children: [
                 DisclosureTitle(element: element, onPressed: onPressed),
                 Padding(
-                  padding: const EdgeInsets.only(left: 8),
+                  padding: EdgeInsets.only(left: indent),
                   child: DisplaySelectiveDisclosureValue(
                     onPressed: onPressed,
                     showVertically: showVertically,
@@ -138,7 +165,7 @@ class DisplaySelectiveDisclosureValue extends StatelessWidget {
                 children: [
                   DisclosureTitle(element: element, onPressed: onPressed),
                   Padding(
-                    padding: const EdgeInsets.only(left: 8),
+                    padding: EdgeInsets.only(left: indent),
                     child: DisplaySelectiveDisclosureValue(
                       onPressed: onPressed,
                       showVertically: showVertically,
@@ -169,7 +196,7 @@ class DisplaySelectiveDisclosureValue extends StatelessWidget {
               children: [
                 DisclosureTitle(element: element, onPressed: onPressed),
                 Padding(
-                  padding: const EdgeInsets.only(left: 8),
+                  padding: EdgeInsets.only(left: indent),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: nestedList,
@@ -202,6 +229,33 @@ class DisplaySelectiveDisclosureValue extends StatelessWidget {
       children: widgetList,
     );
   }
+
+  /// The values of [group] when none of its entries has a label of its own
+  /// and each holds a plain value (a map of entries, or a list of them),
+  /// else `null`.
+  static List<String>? _unlabelledValues(Object? group) {
+    final Iterable<MapEntry<String?, Object?>> entries = switch (group) {
+      final Map<String, dynamic> map => map.entries,
+      final List<dynamic> list => [
+        for (final item in list) MapEntry<String?, Object?>(null, item),
+      ],
+      _ => const [],
+    };
+    final values = <String>[];
+    for (final entry in entries) {
+      final key = entry.key;
+      if (key != null && !key.startsWith(Parameters.doNotDisplayMe)) {
+        return null;
+      }
+      final value = switch (entry.value) {
+        final Map<String, dynamic> map => map['value'],
+        final other => other,
+      };
+      if (value is! String && value is! num && value is! bool) return null;
+      values.add(value.toString());
+    }
+    return values.isEmpty ? null : values;
+  }
 }
 
 class DisclosureTitle extends StatelessWidget {
@@ -215,7 +269,7 @@ class DisclosureTitle extends StatelessWidget {
         element.value['hasCheckbox'] != true) {
       return const SizedBox();
     }
-    return TransparentInkWell(
+    final title = TransparentInkWell(
       onTap: () {
         if (element.value['hasCheckbox'] != true ||
             element.value['isCompulsary'] == true) {
@@ -287,6 +341,10 @@ class DisclosureTitle extends StatelessWidget {
         ],
       ),
     );
+    // In a card of rows, a heading leaves room under the row above.
+    return ClaimRowsScope.of(context)
+        ? Padding(padding: const EdgeInsets.only(top: 12), child: title)
+        : title;
   }
 
   void cascadeCheckBoxes({

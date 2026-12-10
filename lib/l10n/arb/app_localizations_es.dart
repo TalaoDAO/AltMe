@@ -3230,6 +3230,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elige la(s) credencial(es) que quieres obtener';
 
   @override
+  String get credentialPickSelectTitle => 'Selecciona credenciales';
+
+  @override
+  String get credentialPickAvailable => 'Credenciales disponibles';
+
+  @override
   String get credentialShareTitle => 'Revisar la solicitud';
 
   @override
@@ -3396,6 +3402,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get purposeLabel => 'Finalidad';
 
   @override
+  String get requestedByLabel => 'Solicitado por';
+
+  @override
+  String get sharedDataTitle => 'Datos que se compartirán';
+
+  @override
   String get shareInformationTitle => '¿Quieres compartir tu información?';
 
   @override
@@ -3509,6 +3521,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get mdocReaderDocumentVerified =>
       'Issuer and device signatures verified';
+
+  @override
+  String get mdocReaderSharedDataTitle => 'Datos recibidos';
 
   @override
   String get mdocReaderNotVerified => 'Not verified';

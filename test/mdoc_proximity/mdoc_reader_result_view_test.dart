@@ -4,9 +4,11 @@ import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/enum/type/language_type.dart';
 import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:altme/mdoc_proximity/mdoc_proximity.dart';
+import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,14 +119,19 @@ void main() {
     );
   }
 
+  /// The mark beside the issuer's name, by the words screen readers hear.
+  Finder trustMark(String label) => find.byWidgetPredicate(
+    (widget) => widget is TrustedMark && widget.label == label,
+  );
+
   group('MdocReaderResultView', () {
     testWidgets('shows a document of a trusted issuer as verified', (
       tester,
     ) async {
       await pump(tester, const ReaderResult(documents: [trusted]));
 
-      expect(find.text('Trusted issuer'), findsOneWidget);
-      expect(find.text('Issuer not verified'), findsNothing);
+      expect(trustMark('Trusted issuer'), findsOneWidget);
+      expect(trustMark('Issuer not verified'), findsNothing);
       expect(
         find.text('Issuer and device signatures verified'),
         findsOneWidget,
@@ -137,12 +144,12 @@ void main() {
         'and marks the issuer as not trusted', (tester) async {
       await pump(tester, const ReaderResult(documents: [untrusted]));
 
-      expect(find.text('Issuer not verified'), findsOneWidget);
+      expect(trustMark('Issuer not verified'), findsOneWidget);
       expect(
         find.text('The identity of this issuer could not be verified.'),
         findsOneWidget,
       );
-      expect(find.text('Trusted issuer'), findsNothing);
+      expect(trustMark('Trusted issuer'), findsNothing);
       expect(find.text(_noTrustAnchor), findsOneWidget);
       expect(find.textContaining('ROE'), findsOneWidget);
       // The document was read: it is not among those that failed.
@@ -152,8 +159,8 @@ void main() {
     testWidgets('marks each document by its own issuer', (tester) async {
       await pump(tester, const ReaderResult(documents: [trusted, untrusted]));
 
-      expect(find.text('Trusted issuer'), findsOneWidget);
-      expect(find.text('Issuer not verified'), findsOneWidget);
+      expect(trustMark('Trusted issuer'), findsOneWidget);
+      expect(trustMark('Issuer not verified'), findsOneWidget);
       expect(find.textContaining('DOE'), findsOneWidget);
       expect(find.textContaining('ROE'), findsOneWidget);
     });
@@ -175,22 +182,24 @@ void main() {
       expect(find.text('Not verified'), findsOneWidget);
       expect(find.text('org.iso.18013.5.1.mDL'), findsOneWidget);
       expect(find.text(_digestMismatch), findsOneWidget);
-      expect(find.text('Issuer not verified'), findsOneWidget);
+      expect(trustMark('Issuer not verified'), findsOneWidget);
     });
 
-    testWidgets('shows a document as the presentation screens do: its card, '
-        'then its elements labelled', (tester) async {
+    testWidgets('shows a document as the presentation screens do: its '
+        'summary card, then its elements as rows', (tester) async {
       await pump(tester, const ReaderResult(documents: [trusted]));
 
-      expect(find.byType(CredentialShareCard), findsOneWidget);
+      expect(find.byType(CredentialSummaryCard), findsOneWidget);
+      expect(find.text('Data received'), findsOneWidget);
+      expect(find.byType(ClaimRows), findsOneWidget);
       expect(find.byType(CredentialDisplay), findsOneWidget);
-      expect(find.text('mDL'), findsOneWidget);
+      // The name is on the card and beside its thumbnail.
+      expect(find.text('mDL'), findsNWidgets(2));
       expect(find.textContaining('Family Name'), findsOneWidget);
     });
 
-    testWidgets('shows a portrait on the card, not again among the elements', (
-      tester,
-    ) async {
+    testWidgets('shows the portrait, framed, in place of the card and not '
+        'among the elements', (tester) async {
       await pump(
         tester,
         ReaderResult(
@@ -206,7 +215,25 @@ void main() {
       );
 
       expect(find.textContaining('DOE'), findsOneWidget);
-      expect(find.textContaining('Portrait'), findsNothing);
+      final portrait = find.byKey(const Key('credential_portrait'));
+      expect(portrait, findsOneWidget);
+      expect(find.byType(CredentialSummaryCard), findsNothing);
+      // Framed and raised.
+      final frame = tester.widget<Material>(
+        find.ancestor(of: portrait, matching: find.byType(Material)).first,
+      );
+      expect(frame.elevation, greaterThan(0));
+      expect((frame.shape! as RoundedRectangleBorder).side.width, 2);
+      // Not a row of the data.
+      expect(find.text('Portrait'), findsNothing);
+      expect(find.byKey(const Key('claim_image')), findsNothing);
+    });
+
+    testWidgets('without a portrait, shows the card', (tester) async {
+      await pump(tester, const ReaderResult(documents: [trusted]));
+
+      expect(find.byKey(const Key('credential_portrait')), findsNothing);
+      expect(find.byType(CredentialSummaryCard), findsOneWidget);
     });
 
     testWidgets('shows the portrait full screen on tap, until closed', (
@@ -240,7 +267,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(PhotoViewer), findsNothing);
-      expect(find.byType(CredentialShareCard), findsOneWidget);
+      expect(find.byKey(const Key('credential_portrait')), findsOneWidget);
     });
 
     group('reader request metadata', () {
@@ -261,7 +288,10 @@ void main() {
           locale: const Locale('fr'),
         );
 
-        expect(find.text('Attestation de réussite au diplôme'), findsOneWidget);
+        expect(
+          find.text('Attestation de réussite au diplôme'),
+          findsNWidgets(2),
+        );
         expect(find.textContaining('Nom'), findsOneWidget);
         expect(find.textContaining('Prénom'), findsOneWidget);
         expect(find.textContaining('Family Name'), findsNothing);
@@ -276,7 +306,7 @@ void main() {
           credentialMetadata: _diplomaMetadata(),
         );
 
-        expect(find.text('Certificate of degree completion'), findsOneWidget);
+        expect(find.text('Certificate of degree completion'), findsNWidgets(2));
         expect(find.textContaining('Family name'), findsOneWidget);
         expect(find.textContaining('Given name'), findsOneWidget);
       });
@@ -326,7 +356,7 @@ void main() {
         await tester.pump();
 
         expect(fetched, isTrue);
-        expect(find.text('Certificate of degree completion'), findsOneWidget);
+        expect(find.text('Certificate of degree completion'), findsNWidgets(2));
         expect(find.textContaining('Family name'), findsOneWidget);
         expect(find.textContaining('Surname'), findsNothing);
       });
@@ -339,7 +369,7 @@ void main() {
           credentialMetadata: {'org.example.other.1': _diplomaMetadata()},
         );
 
-        expect(find.text(_diplomaDocType), findsOneWidget);
+        expect(find.text(_diplomaDocType), findsNWidgets(2));
         expect(find.textContaining('Family Name'), findsOneWidget);
         expect(find.textContaining('Given Name'), findsOneWidget);
       });
@@ -376,14 +406,13 @@ void main() {
         listIaca();
         await pump(tester, ReaderResult(documents: [signedDocument]));
 
-        expect(find.text('Trusted issuer'), findsOneWidget);
-        expect(find.text('Issuer not verified'), findsNothing);
+        expect(trustMark('Trusted issuer'), findsOneWidget);
+        expect(trustMark('Issuer not verified'), findsNothing);
         expect(find.text(_noCrlDistributionPoint), findsNothing);
       });
 
-      testWidgets('shows the logo and name of its metadata before the badge', (
-        tester,
-      ) async {
+      testWidgets('shows the logo of its metadata before its name, the mark '
+          'at the end', (tester) async {
         listIaca();
         await mockNetworkImagesFor(() async {
           await pump(
@@ -407,9 +436,13 @@ void main() {
           );
           expect(logo.url, 'https://issuer.example/logo.png');
           expect(find.text('Example Issuer'), findsOneWidget);
+          expect(find.text('Issued by'), findsOneWidget);
+          final logoRect = tester.getRect(find.byType(CachedImageFromNetwork));
+          final name = tester.getRect(find.text('Example Issuer'));
+          expect(logoRect.right, lessThan(name.left));
           expect(
-            tester.getTopLeft(find.byType(CachedImageFromNetwork)).dy,
-            lessThan(tester.getTopLeft(find.byType(TrustBadge)).dy),
+            name.right,
+            lessThanOrEqualTo(tester.getTopLeft(find.byType(TrustedMark)).dx),
           );
         });
       });
@@ -450,7 +483,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Driving licence'), findsOneWidget);
+        expect(find.text('Driving licence'), findsNWidgets(2));
         expect(find.text('mDL'), findsNothing);
         expect(find.textContaining('Surname'), findsOneWidget);
         expect(find.textContaining('Family Name'), findsNothing);
@@ -461,7 +494,7 @@ void main() {
         await tester.pump();
 
         expect(find.byType(CachedImageFromNetwork), findsNothing);
-        expect(find.text('Issuer not verified'), findsOneWidget);
+        expect(trustMark('Issuer not verified'), findsOneWidget);
         expect(find.text(_noCrlDistributionPoint), findsOneWidget);
       });
     });

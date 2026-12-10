@@ -2035,6 +2035,8 @@
   "spanish": "Español",
   "catalan": "Català",
   "english": "English",
+  "credentialPickSelectTitle": "Επιλέξτε πιστοποιητικά",
+  "credentialPickAvailable": "Διαθέσιμα πιστοποιητικά",
   "credentialShareTitle": "Εξέταση του αιτήματος",
   "greek": "Ελληνικά",
   "issuerConnectTitle": "Σύνδεση με τον εκδότη πιστοποιητικού;",
@@ -2074,6 +2076,8 @@
   "organisationNotVerifiedDescription": "Δεν ήταν δυνατή η επαλήθευση της ταυτότητας αυτού του οργανισμού.",
   "onlyContinueIfTrustOrganisation": "Συνεχίστε μόνο αν αναγνωρίζετε και εμπιστεύεστε αυτόν τον οργανισμό.",
   "purposeLabel": "Σκοπός",
+  "requestedByLabel": "Ζητήθηκε από",
+  "sharedDataTitle": "Δεδομένα που θα κοινοποιηθούν",
   "shareInformationTitle": "Θέλετε να μοιραστείτε τις πληροφορίες σας;",
   "shareInformationSubtitle": "Ο {verifierName} ζητά τις παρακάτω πληροφορίες από το πορτοφόλι σας.",
   "@shareInformationSubtitle": {
@@ -2148,5 +2152,6 @@
   "qesDocumentOneTimePassword": "Κωδικός μίας χρήσης",
   "batchCopiesCount": "{count, plural, =1{1 αντίγραφο μίας χρήσης} other{{count} αντίγραφα μίας χρήσης}}",
   "dcqlSharedDataLabel": "Δεδομένα που κοινοποιούνται από αυτή την βεβαίωση",
-  "walletAttestationUnavailable": "Το πορτοφόλι δεν μπόρεσε να λάβει τη βεβαίωσή του από τον πάροχο του πορτοφολιού. Ελέγξτε τη σύνδεσή σας· το πορτοφόλι θα προσπαθήσει ξανά όταν χρειαστεί."
+  "walletAttestationUnavailable": "Το πορτοφόλι δεν μπόρεσε να λάβει τη βεβαίωσή του από τον πάροχο του πορτοφολιού. Ελέγξτε τη σύνδεσή σας· το πορτοφόλι θα προσπαθήσει ξανά όταν χρειαστεί.",
+  "mdocReaderSharedDataTitle": "Δεδομένα που λήφθηκαν"
 }

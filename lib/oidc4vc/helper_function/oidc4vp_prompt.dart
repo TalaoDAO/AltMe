@@ -18,6 +18,7 @@ class Oidc4VpPrompt {
     required this.client,
     required this.showPrompt,
     this.jwtHeader,
+    this.clientMetadata,
     this.purpose,
   });
 
@@ -29,6 +30,7 @@ class Oidc4VpPrompt {
   final DioClient client;
   final bool showPrompt;
   final Map<String, dynamic>? jwtHeader;
+  final Map<String, dynamic>? clientMetadata;
   final String? purpose;
 
   VerifierTrustInfo? _verifierTrustInfo;
@@ -47,6 +49,7 @@ class Oidc4VpPrompt {
         jwtHeader: jwtHeader,
         trustedEntity: trustedEntity,
         fallbackHost: fallbackHost,
+        clientMetadata: clientMetadata,
       );
 
       final isTrusted = trustedListEnabled && trustedEntity != null;
@@ -55,6 +58,8 @@ class Oidc4VpPrompt {
         name: verifierDisplay.name,
         isTrusted: isTrusted,
         purpose: purpose,
+        logoUri: verifierDisplay.logoUri,
+        trustedListEnabled: trustedListEnabled,
       );
 
       promptResult = await VerifierConnectDialog.show(

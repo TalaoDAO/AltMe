@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:altme/app/app.dart';
+import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/cubit/mdoc_reader_cubit.dart';
 import 'package:altme/mdoc_proximity/cubit/reader_issuer_cubit.dart';
@@ -10,6 +13,8 @@ import 'package:altme/mdoc_proximity/helpers/reader_credential_model.dart';
 import 'package:altme/mdoc_proximity/helpers/reader_issuer.dart';
 import 'package:altme/mdoc_proximity/helpers/reader_trusted_roots.dart';
 import 'package:altme/mdoc_proximity/widgets/proximity_message.dart';
+import 'package:altme/oidc4vc/widget/claim_list.dart';
+import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,10 +87,14 @@ class MdocReaderView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final background = Theme.of(context).colorScheme.reviewBackground;
     return BasePage(
       title: l10n.mdocReaderTitle,
       titleAlignment: Alignment.topCenter,
       titleLeading: const BackLeadingButton(),
+      backgroundColor: background,
+      appBarBackgroundColor: background,
+      padding: const EdgeInsets.all(16),
       scrollView: false,
       body: BlocBuilder<MdocReaderCubit, ReaderState>(
         builder: (context, state) {
@@ -240,8 +249,9 @@ class _ErrorRow extends StatelessWidget {
   }
 }
 
-/// A document the holder shared: its issuer, as the issuer-connect dialog
-/// shows it (logo, name, trust badge), then the document.
+/// A document the holder shared: who issued it, in a card with its logo and
+/// trust mark, then the document's summary card and the data received, each
+/// value at the end of its label's row.
 class _DocumentSection extends StatelessWidget {
   const _DocumentSection({required this.document, this.metadata});
 
@@ -251,54 +261,67 @@ class _DocumentSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final note = theme.textTheme.bodyMedium!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return BlocBuilder<ReaderIssuerCubit, ReaderIssuerState>(
       builder: (context, issuer) {
         final logoUri = issuer.logoUri;
-        final name = issuer.name;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (logoUri != null) ...[
-              Center(
-                child: CachedImageFromNetwork(logoUri, height: 48, width: 48),
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              // The document is read either way; only the mark differs, as
+              // for an OIDC4VP issuer missing from the trusted list.
+              EntityCard(
+                label: l10n.issuedByLabel,
+                name: issuer.name ?? _signerName(document) ?? l10n.unknown,
+                leading: logoUri == null ? null : EntityLogo(logoUri: logoUri),
+                trailing: TrustedMark(
+                  isTrusted: issuer.isTrusted,
+                  label: issuer.isTrusted
+                      ? l10n.trustedIssuerLabel
+                      : l10n.issuerNotVerifiedLabel,
+                ),
               ),
-              const SizedBox(height: 8),
+              if (issuer.isTrusted)
+                Text(l10n.mdocReaderDocumentVerified, style: note)
+              else ...[
+                Text(l10n.issuerNotVerifiedDescription, style: note),
+                for (final error in document.issuerTrustErrors)
+                  Text(error, style: theme.textTheme.bodySmall),
+              ],
+              _DocumentCard(
+                document: document,
+                issuer: issuer,
+                metadata: metadata,
+              ),
             ],
-            if (name != null) ...[
-              Center(child: Text(name, style: textTheme.titleMedium)),
-              const SizedBox(height: 8),
-            ],
-            // The document is read either way; only the badge differs, as for
-            // an OIDC4VP issuer missing from the trusted list.
-            TrustBadge(
-              isTrusted: issuer.isTrusted,
-              trustedLabel: l10n.trustedIssuerLabel,
-              notTrustedLabel: l10n.issuerNotVerifiedLabel,
-              notTrustedDescription: l10n.issuerNotVerifiedDescription,
-            ),
-            if (issuer.isTrusted)
-              Text(l10n.mdocReaderDocumentVerified, style: textTheme.bodySmall)
-            else
-              for (final error in document.issuerTrustErrors)
-                Text(error, style: textTheme.bodySmall),
-            const SizedBox(height: 8),
-            _DocumentCard(
-              document: document,
-              issuer: issuer,
-              metadata: metadata,
-            ),
-          ],
+          ),
         );
       },
     );
   }
 }
 
-/// A document the holder shared, shown as the OIDC4VP presentation screens
-/// show a credential: its card, then its elements, with the design and
-/// element names of the reader request's [metadata], else of the issuer's
-/// metadata when it has them.
+/// The organisation, else the common name, of the certificate that signed
+/// [document], for an issuer whose metadata gives no name.
+String? _signerName(ReaderDocument document) {
+  final signer = document.issuerCertificateChain.firstOrNull;
+  if (signer == null) return null;
+  final certificate = base64Encode(signer);
+  return x509SubjectField(certificate, oidName: 'organizationName') ??
+      x509SubjectField(certificate, oidName: 'commonName');
+}
+
+/// A document the holder shared, shown as the OIDC4VP presentation screen
+/// shows a credential: its summary card, then its elements as rows, with the
+/// design and element names of the reader request's [metadata], else of the
+/// issuer's metadata when it has them. A portrait is a row too: its picture
+/// opens full screen on a tap.
 class _DocumentCard extends StatelessWidget {
   const _DocumentCard({
     required this.document,
@@ -315,7 +338,6 @@ class _DocumentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final onSurface = Theme.of(context).colorScheme.onSurface;
     final languageCode = Localizations.localeOf(context).languageCode;
     final metadata = this.metadata;
     final credentialModel = readerCredentialModel(
@@ -334,30 +356,114 @@ class _DocumentCard extends StatelessWidget {
           issuer.credentialDisplay,
       credentialSupported: metadata ?? issuer.credentialSupported,
     );
-    // The card shows the portrait when it can; the field is then not repeated.
-    final portraitOnCard = SelectiveDisclosure(credentialModel).portrait?.key;
+    // The portrait the card would show stands in for the card, and is not
+    // listed again among the data.
+    final portrait = SelectiveDisclosure(credentialModel).portrait;
+    final portraitBytes = _decodePortrait(portrait?.data);
+    bool isPortrait(String nameSpace, String element) =>
+        portraitBytes != null &&
+        element == portrait!.key &&
+        (portrait.parentKeyId == null || nameSpace == portrait.parentKeyId);
 
-    return CredentialShareCard(
-      credentialModel: credentialModel,
-      portraitTappable: true,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 20,
       children: [
-        for (final nameSpace in document.nameSpaces.entries)
-          for (final element in nameSpace.value.entries)
-            if (element.key != portraitOnCard)
-              CredentialField(
-                title: _label(
-                  credentialModel,
-                  nameSpace.key,
-                  element.key,
-                  languageCode,
-                ),
-                value: _valueText(l10n, readerDisplayValue(element.value)),
-                titleColor: onSurface,
-                valueColor: onSurface,
-                showVertically: true,
-              ),
+        if (portraitBytes != null)
+          _Portrait(
+            bytes: portraitBytes,
+            label: _label(
+              credentialModel,
+              portrait!.parentKeyId ?? '',
+              portrait.key,
+              languageCode,
+            ),
+          )
+        else
+          CredentialSummaryCard(credentialModel: credentialModel),
+        ClaimRows(
+          title: l10n.mdocReaderSharedDataTitle,
+          claims: [
+            for (final nameSpace in document.nameSpaces.entries)
+              for (final element in nameSpace.value.entries)
+                if (!isPortrait(nameSpace.key, element.key))
+                  ClaimEntry(
+                    label: _label(
+                      credentialModel,
+                      nameSpace.key,
+                      element.key,
+                      languageCode,
+                    ),
+                    value: _valueText(l10n, readerDisplayValue(element.value)),
+                  ),
+          ],
+        ),
       ],
     );
+  }
+}
+
+/// The portrait of a document read, in place of its card: framed and
+/// raised, full screen on a tap.
+class _Portrait extends StatelessWidget {
+  const _Portrait({required this.bytes, required this.label});
+
+  final Uint8List bytes;
+
+  /// What screen readers say, e.g. "Portrait".
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final image = MemoryImage(bytes);
+    return Center(
+      child: Semantics(
+        image: true,
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          elevation: 4,
+          color: colorScheme.reviewCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(color: colorScheme.outlineVariant, width: 2),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('credential_portrait'),
+            onTap: () => Navigator.of(
+              context,
+            ).push<void>(PhotoViewer.route(imageProvider: image)),
+            // The frame hugs the picture, 200 px high; until its first frame
+            // is decoded, a passport photo's 3:4 box keeps the tap target.
+            child: Image(
+              image: image,
+              height: 200,
+              fit: BoxFit.contain,
+              frameBuilder: (_, child, frame, wasSynchronouslyLoaded) =>
+                  frame == null && !wasSynchronouslyLoaded
+                  ? const SizedBox(width: 150, height: 200)
+                  : child,
+              errorBuilder: (_, _, _) =>
+                  const SizedBox(width: 150, height: 200),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bytes of a portrait given as a `data:` URI or as base64.
+Uint8List? _decodePortrait(String? portrait) {
+  if (portrait == null) return null;
+  try {
+    return base64Decode(portrait.split(',').last);
+  } on FormatException {
+    return null;
   }
 }
 

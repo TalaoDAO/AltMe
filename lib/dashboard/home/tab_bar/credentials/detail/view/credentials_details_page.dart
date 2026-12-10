@@ -321,72 +321,89 @@ class _CredentialsDetailsViewState extends State<CredentialsDetailsView> {
                             ),
                           ],
 
-                          /// credentialSubjectData
-                          if (!isDeveloperMode)
-                            CredentialSubjectData(
-                              credentialModel: widget.credentialModel,
-                              showVertically: showVerticalDescription,
-                            ),
+                          /// The data, as rows of a card: label at the
+                          /// start, value in bold at the end.
+                          const SizedBox(height: 16),
+                          ClaimRowsCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                /// credentialSubjectData
+                                if (!isDeveloperMode)
+                                  CredentialSubjectData(
+                                    credentialModel: widget.credentialModel,
+                                    showVertically: showVerticalDescription,
+                                  ),
 
-                          /// selective disclouse data - _sd
-                          /// and normal data too
-                          if (!isDeveloperMode)
-                            DisplaySelectiveDisclosure(
-                              credentialModel: widget.credentialModel,
-                              claims: null,
-                              showVertically: showVerticalDescription,
-                              hidePortrait: showPortrait,
-                            ),
+                                /// selective disclouse data - _sd
+                                /// and normal data too
+                                if (!isDeveloperMode)
+                                  DisplaySelectiveDisclosure(
+                                    credentialModel: widget.credentialModel,
+                                    claims: null,
+                                    showVertically: showVerticalDescription,
+                                    hidePortrait: showPortrait,
+                                  ),
 
-                          // /// normal claims data
-                          // if (widget.credentialModel.credentialSupported !=
-                          //         null &&
-                          //     widget.credentialModel.credentialSupported!
-                          //         .containsKey('claims')) ...[
-                          //   NormalClaimsData(
-                          //     credentialModel: widget.credentialModel,
-                          //   ),
-                          // ],
+                                // /// normal claims data
+                                // if (widget.credentialModel.credentialSupported !=
+                                //         null &&
+                                //     widget.credentialModel.credentialSupported!
+                                //         .containsKey('claims')) ...[
+                                //   NormalClaimsData(
+                                //     credentialModel: widget.credentialModel,
+                                //   ),
+                                // ],
 
-                          //// wallet attestation data
-                          if (!isDeveloperMode &&
-                              widget
-                                      .credentialModel
-                                      .credentialPreview
-                                      .credentialSubjectModel
-                                  is WalletCredentialModel) ...[
-                            WalletCredentialetailsWidget(
-                              credentialModel: widget.credentialModel,
-                            ),
-                          ],
+                                //// wallet attestation data
+                                if (!isDeveloperMode &&
+                                    widget
+                                            .credentialModel
+                                            .credentialPreview
+                                            .credentialSubjectModel
+                                        is WalletCredentialModel) ...[
+                                  WalletCredentialetailsWidget(
+                                    credentialModel: widget.credentialModel,
+                                  ),
+                                ],
 
-                          /// developer mode data
-                          if (widget.credentialModel.pendingInfo == null &&
-                              isDeveloperMode) ...[
-                            DeveloperDetails(
-                              credentialModel: widget.credentialModel,
-                              showVertically: showVerticalDescription,
-                            ),
-                          ],
+                                /// developer mode data
+                                if (widget.credentialModel.pendingInfo ==
+                                        null &&
+                                    isDeveloperMode) ...[
+                                  DeveloperDetails(
+                                    credentialModel: widget.credentialModel,
+                                    showVertically: showVerticalDescription,
+                                  ),
+                                ],
 
-                          /// deferred credential data
-                          if (widget.credentialModel.pendingInfo != null) ...[
-                            DeferredCredentialData(
-                              credentialModel: widget.credentialModel,
-                              showVertically: showVerticalDescription,
+                                /// deferred credential data
+                                if (widget.credentialModel.pendingInfo !=
+                                    null) ...[
+                                  DeferredCredentialData(
+                                    credentialModel: widget.credentialModel,
+                                    showVertically: showVerticalDescription,
+                                  ),
+                                ],
+                              ],
                             ),
-                          ],
+                          ),
                         ],
                         if (state.credentialDetailTabStatus ==
                             CredentialDetailTabStatus.activity) ...[
-                          ListView.builder(
+                          // One card of rows per activity.
+                          ListView.separated(
                             shrinkWrap: true,
                             itemCount: reversedList.length,
                             physics: const NeverScrollableScrollPhysics(),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 16),
                             itemBuilder: (context, index) {
-                              return ActivityWidget(
-                                activity: reversedList[index],
-                                showVertically: showVerticalDescription,
+                              return ClaimRowsCard(
+                                child: ActivityWidget(
+                                  activity: reversedList[index],
+                                  showVertically: showVerticalDescription,
+                                ),
                               );
                             },
                           ),

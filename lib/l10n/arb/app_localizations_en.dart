@@ -3199,6 +3199,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get credentialPickTitle => 'Choose the credential(s) to get';
 
   @override
+  String get credentialPickSelectTitle => 'Select credentials';
+
+  @override
+  String get credentialPickAvailable => 'Available credentials';
+
+  @override
   String get credentialShareTitle => 'Review the request';
 
   @override
@@ -3365,6 +3371,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purposeLabel => 'Purpose';
 
   @override
+  String get requestedByLabel => 'Requested by';
+
+  @override
+  String get sharedDataTitle => 'Data to be shared';
+
+  @override
   String get shareInformationTitle => 'Share your information?';
 
   @override
@@ -3478,6 +3490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mdocReaderDocumentVerified =>
       'Issuer and device signatures verified';
+
+  @override
+  String get mdocReaderSharedDataTitle => 'Data received';
 
   @override
   String get mdocReaderNotVerified => 'Not verified';

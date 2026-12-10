@@ -125,10 +125,8 @@ class _QrCodeScanPageState extends State<QrCodeScanPage> {
                     ),
                   ),
                 ),
-                ScanPageTab.present => const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: MdocPresentView(),
-                ),
+                // Pads itself: the request it shows fills the tab.
+                ScanPageTab.present => const MdocPresentView(),
                 ScanPageTab.read => Padding(
                   padding: const EdgeInsets.all(16),
                   child: MdocReaderRequestsView(requests: readerRequests),

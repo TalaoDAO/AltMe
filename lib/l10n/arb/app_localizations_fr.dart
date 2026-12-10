@@ -3243,6 +3243,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez une ou plusieurs attestation(s)';
 
   @override
+  String get credentialPickSelectTitle => 'Sélectionnez les attestations';
+
+  @override
+  String get credentialPickAvailable => 'Attestations disponibles';
+
+  @override
   String get credentialShareTitle => 'Examiner la demande';
 
   @override
@@ -3412,6 +3418,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get purposeLabel => 'Objet';
 
   @override
+  String get requestedByLabel => 'Demandé par';
+
+  @override
+  String get sharedDataTitle => 'Données qui seront partagées';
+
+  @override
   String get shareInformationTitle => 'Partager vos informations ?';
 
   @override
@@ -3527,6 +3539,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get mdocReaderDocumentVerified =>
       'Signatures de l\'émetteur et de l\'appareil vérifiées';
+
+  @override
+  String get mdocReaderSharedDataTitle => 'Données reçues';
 
   @override
   String get mdocReaderNotVerified => 'Non vérifié';

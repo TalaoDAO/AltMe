@@ -19,7 +19,11 @@ void main() {
     when(() => qrCodeScanCubit.state).thenReturn(const QRCodeScanState());
   });
 
-  Future<void> pumpView(WidgetTester tester, {String? issuerLogoUri}) async {
+  Future<void> pumpView(
+    WidgetTester tester, {
+    String? issuerLogoUri,
+    bool isTrusted = true,
+  }) async {
     await tester.pumpApp(
       BlocProvider<QRCodeScanCubit>.value(
         value: qrCodeScanCubit,
@@ -29,7 +33,7 @@ void main() {
             items: const [],
             issuerName: 'Issuer Name',
             issuerLogoUri: issuerLogoUri,
-            isTrusted: true,
+            isTrusted: isTrusted,
             uri: Uri.parse('openid-credential-offer://'),
             oidc4vcParameters: Oidc4vcParameters(
               oidc4vciDraftType: OIDC4VCIDraftType.final1,
@@ -47,20 +51,44 @@ void main() {
   }
 
   group('Oidc4vcCredentialPickView', () {
-    testWidgets('shows the issuer logo above the issuer name when there is '
-        'one', (tester) async {
+    testWidgets('titles the screen, closes with a cross and accepts', (
+      tester,
+    ) async {
+      await pumpView(tester);
+
+      expect(find.text('Select credentials'), findsOneWidget);
+      expect(find.text('Available credentials'), findsOneWidget);
+      expect(find.byTooltip('Close'), findsOneWidget);
+      expect(find.byType(WhiteCloseButton), findsNothing);
+      final accept = find.byWidgetPredicate(
+        (widget) => widget is MyElevatedButton && widget.text == 'Accept',
+      );
+      expect(accept, findsOneWidget);
+      // Nothing picked, nothing to accept.
+      expect(tester.widget<MyElevatedButton>(accept).onPressed, isNull);
+    });
+
+    testWidgets('names the issuer in an "Issued by" card, its logo at the '
+        'start', (tester) async {
       await pumpView(tester, issuerLogoUri: 'https://issuer.example/logo.png');
 
+      final card = find.byType(EntityCard);
+      expect(
+        find.descendant(of: card, matching: find.text('Issued by')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('Issuer Name')),
+        findsOneWidget,
+      );
       final logo = find.byType(CachedImageFromNetwork);
-      expect(logo, findsOneWidget);
       expect(
         tester.widget<CachedImageFromNetwork>(logo).url,
         'https://issuer.example/logo.png',
       );
-      expect(find.text('Issuer Name'), findsOneWidget);
       expect(
-        tester.getTopLeft(logo).dy,
-        lessThan(tester.getTopLeft(find.text('Issuer Name')).dy),
+        tester.getRect(logo).right,
+        lessThan(tester.getTopLeft(find.text('Issuer Name')).dx),
       );
     });
 
@@ -69,6 +97,31 @@ void main() {
 
       expect(find.byType(CachedImageFromNetwork), findsNothing);
       expect(find.text('Issuer Name'), findsOneWidget);
+    });
+
+    testWidgets('marks a trusted issuer', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpView(tester);
+
+      expect(find.bySemanticsLabel('Trusted issuer'), findsOneWidget);
+      expect(
+        tester.widget<TrustedMark>(find.byType(TrustedMark)).isTrusted,
+        isTrue,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('warns about an issuer it could not verify', (tester) async {
+      await pumpView(tester, isTrusted: false);
+
+      expect(
+        tester.widget<TrustedMark>(find.byType(TrustedMark)).isTrusted,
+        isFalse,
+      );
+      expect(
+        find.text('The identity of this issuer could not be verified.'),
+        findsOneWidget,
+      );
     });
   });
 }

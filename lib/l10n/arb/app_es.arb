@@ -1148,6 +1148,8 @@
   "keyBindingHeader": "Encabezado de vinculación de clave",
   "keyBindingPayload": "Carga útil de vinculación de clave",
   "ebsiV4DecentralizedId": "Identidad descentralizada de EBSI V4",
+  "credentialPickSelectTitle": "Selecciona credenciales",
+  "credentialPickAvailable": "Credenciales disponibles",
   "credentialShareTitle": "Revisar la solicitud",
   "reject": "Rechazar",
   "operation": "Operación",
@@ -1201,6 +1203,8 @@
   "organisationNotVerifiedDescription": "No se ha podido verificar la identidad de esta organización.",
   "onlyContinueIfTrustOrganisation": "Continúa solo si reconoces y confías en esta organización.",
   "purposeLabel": "Finalidad",
+  "requestedByLabel": "Solicitado por",
+  "sharedDataTitle": "Datos que se compartirán",
   "shareInformationTitle": "¿Quieres compartir tu información?",
   "shareInformationSubtitle": "{verifierName} está solicitando la siguiente información de tu cartera.",
   "@shareInformationSubtitle": {
@@ -1275,5 +1279,6 @@
   "qesDocumentOneTimePassword": "Contraseña de un solo uso",
   "batchCopiesCount": "{count, plural, =1{1 copia de un solo uso} other{{count} copias de un solo uso}}",
   "dcqlSharedDataLabel": "Datos compartidos de esta atestación",
-  "walletAttestationUnavailable": "La cartera no ha podido obtener su atestación del proveedor de la cartera. Compruebe su conexión; la cartera volverá a intentarlo cuando sea necesario."
+  "walletAttestationUnavailable": "La cartera no ha podido obtener su atestación del proveedor de la cartera. Compruebe su conexión; la cartera volverá a intentarlo cuando sea necesario.",
+  "mdocReaderSharedDataTitle": "Datos recibidos"
 }

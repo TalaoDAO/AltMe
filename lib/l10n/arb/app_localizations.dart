@@ -5848,6 +5848,18 @@ abstract class AppLocalizations {
   /// **'Choose the credential(s) to get'**
   String get credentialPickTitle;
 
+  /// No description provided for @credentialPickSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select credentials'**
+  String get credentialPickSelectTitle;
+
+  /// No description provided for @credentialPickAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available credentials'**
+  String get credentialPickAvailable;
+
   /// No description provided for @credentialShareTitle.
   ///
   /// In en, this message translates to:
@@ -6136,6 +6148,18 @@ abstract class AppLocalizations {
   /// **'Purpose'**
   String get purposeLabel;
 
+  /// No description provided for @requestedByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by'**
+  String get requestedByLabel;
+
+  /// No description provided for @sharedDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data to be shared'**
+  String get sharedDataTitle;
+
   /// No description provided for @shareInformationTitle.
   ///
   /// In en, this message translates to:
@@ -6339,6 +6363,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Issuer and device signatures verified'**
   String get mdocReaderDocumentVerified;
+
+  /// No description provided for @mdocReaderSharedDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data received'**
+  String get mdocReaderSharedDataTitle;
 
   /// No description provided for @mdocReaderNotVerified.
   ///
