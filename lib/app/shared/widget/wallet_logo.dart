@@ -21,28 +21,28 @@ class WalletLogo extends StatelessWidget {
     return BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) {
         final FlavorCubit flavorCubit = context.read<FlavorCubit>();
-        String image = '';
         final profileModel = state.model;
+        final walletLogo = flavorCubit.state == FlavorMode.development
+            ? ImageStrings.appLogoDev
+            : flavorCubit.state == FlavorMode.staging
+            ? ImageStrings.appLogoStage
+            : ImageStrings.appLogo;
 
-        switch (profileModel.profileType) {
-          case ProfileType.custom:
-          case ProfileType.defaultOne:
-          case ProfileType.diipv5:
-          case ProfileType.EUDIW:
-            image = flavorCubit.state == FlavorMode.development
-                ? ImageStrings.appLogoDev
-                : flavorCubit.state == FlavorMode.staging
-                ? ImageStrings.appLogoStage
-                : ImageStrings.appLogo;
-          case ProfileType.enterprise:
-            final isLightTheme =
-                Theme.of(context).brightness == Brightness.light;
-
-            final generalOptions = profileModel.profileSetting.generalOptions;
-            image = isLightTheme
-                ? generalOptions.companyLogoLight ?? generalOptions.companyLogo
-                : generalOptions.companyLogo;
+        // The logo of the received configuration, when it gives one.
+        String? configurationLogo;
+        if (profileModel.profileType == ProfileType.enterprise) {
+          final isLightTheme = Theme.of(context).brightness == Brightness.light;
+          final generalOptions = profileModel.profileSetting.generalOptions;
+          configurationLogo =
+              [
+                if (isLightTheme) generalOptions.companyLogoLight,
+                generalOptions.companyLogo,
+              ].firstWhere(
+                (logo) => logo != null && logo.isNotEmpty,
+                orElse: () => null,
+              );
         }
+        final image = configurationLogo ?? walletLogo;
 
         return Column(
           children: [
@@ -51,8 +51,7 @@ class WalletLogo extends StatelessWidget {
                 width: width,
                 height: height,
                 child:
-                    (Uri.parse(image).isAbsolute ||
-                        profileModel.profileType == ProfileType.enterprise)
+                    (Uri.parse(image).isAbsolute || configurationLogo != null)
                     ? CachedImageFromNetwork(
                         image,
                         fit: BoxFit.contain,

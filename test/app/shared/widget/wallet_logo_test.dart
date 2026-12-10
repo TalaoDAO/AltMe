@@ -280,5 +280,88 @@ void main() {
         expect(find.byType(CachedImageFromNetwork), findsOneWidget);
       },
     );
+
+    group('ProfileType.enterprise without a configuration logo', () {
+      ProfileState enterprise({
+        required String companyLogo,
+        String? companyLogoLight,
+      }) => ProfileState(
+        model: ProfileModel(
+          walletProtectionType: WalletProtectionType.pinCode,
+          isDeveloperMode: false,
+          profileType: ProfileType.enterprise,
+          profileSetting: ProfileSetting(
+            blockchainOptions: BlockchainOptions.initial(),
+            discoverCardsOptions: DiscoverCardsOptions.initial(),
+            generalOptions: GeneralOptions.empty().copyWith(
+              companyLogo: companyLogo,
+              companyLogoLight: companyLogoLight,
+            ),
+            helpCenterOptions: HelpCenterOptions.initial(),
+            selfSovereignIdentityOptions:
+                SelfSovereignIdentityOptions.initial(),
+            settingsMenu: SettingsMenu.initial(),
+            version: '',
+            walletSecurityOptions: WalletSecurityOptions.initial(),
+          ),
+        ),
+      );
+
+      Future<void> pumpLogo(WidgetTester tester, ProfileState state) async {
+        when(() => mockFlavorCubit.state).thenReturn(FlavorMode.production);
+        when(() => mockProfileCubit.state).thenReturn(state);
+        await tester.pumpApp(
+          Scaffold(
+            body: MultiBlocProvider(
+              providers: [
+                BlocProvider<FlavorCubit>.value(value: mockFlavorCubit),
+                BlocProvider<ProfileCubit>.value(value: mockProfileCubit),
+              ],
+              child: const WalletLogo(height: 100, width: 100),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('shows the wallet logo when the logos are empty', (
+        tester,
+      ) async {
+        await pumpLogo(
+          tester,
+          enterprise(companyLogo: '', companyLogoLight: ''),
+        );
+
+        expect(find.byType(CachedImageFromNetwork), findsNothing);
+        final Image image = tester.widget(find.byType(Image));
+        expect((image.image as AssetImage).assetName, ImageStrings.appLogo);
+      });
+
+      testWidgets('shows the wallet logo when the light logo is missing and '
+          'the logo is empty', (tester) async {
+        await pumpLogo(tester, enterprise(companyLogo: ''));
+
+        expect(find.byType(CachedImageFromNetwork), findsNothing);
+        final Image image = tester.widget(find.byType(Image));
+        expect((image.image as AssetImage).assetName, ImageStrings.appLogo);
+      });
+
+      testWidgets('shows the logo when only the light logo is empty', (
+        tester,
+      ) async {
+        await pumpLogo(
+          tester,
+          enterprise(
+            companyLogo: 'https://www.demo.com/logo.png',
+            companyLogoLight: '',
+          ),
+        );
+
+        final logo = tester.widget<CachedImageFromNetwork>(
+          find.byType(CachedImageFromNetwork),
+        );
+        expect(logo.url, 'https://www.demo.com/logo.png');
+      });
+    });
   });
 }
