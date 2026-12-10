@@ -86,13 +86,15 @@ void main() {
 
       expect(checked, [pid]);
       expect(find.byType(CredentialValidityBadge), findsOneWidget);
-      expect(find.text('Card is valid'), findsOneWidget);
+      expect(find.text('Card is valid'), findsNothing);
+      expect(find.bySemanticsLabel('Card is valid'), findsOneWidget);
     });
 
     testWidgets('shows an expired credential invalid', (tester) async {
       await pumpItem(tester, validityCubit(CredentialStatus.expired));
 
-      expect(find.text('Card is invalid'), findsOneWidget);
+      expect(find.text('Card is invalid'), findsNothing);
+      expect(find.bySemanticsLabel('Card is invalid'), findsOneWidget);
     });
 
     testWidgets('shows no dot when the status could not be checked', (
@@ -114,7 +116,8 @@ void main() {
       await pumpItem(tester, cubit);
 
       expect(checked, isEmpty);
-      expect(find.text('Card is valid'), findsOneWidget);
+      expect(find.text('Card is valid'), findsNothing);
+      expect(find.bySemanticsLabel('Card is valid'), findsOneWidget);
     });
   });
 }

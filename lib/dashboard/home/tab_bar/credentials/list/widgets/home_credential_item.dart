@@ -15,14 +15,12 @@ class HomeCredentialItem extends StatelessWidget {
     return Stack(
       children: [
         _item(context),
+        // The bottom right corner is shared with the batch count, so the dot
+        // sits beside it for a batch.
         Positioned(
-          left: 6,
-          right: 40,
-          bottom: 6,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: _ValidityBadge(credentialModel: credentialModel),
-          ),
+          right: credentialModel.batchId == null ? 8 : 40,
+          bottom: 8,
+          child: _ValidityBadge(credentialModel: credentialModel),
         ),
       ],
     );

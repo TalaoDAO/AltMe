@@ -74,10 +74,15 @@ void main() {
       });
     }
 
-    testWidgets('the small badge also shows its label', (tester) async {
+    testWidgets('the small badge is the dot alone, labelled for screen readers', (
+      tester,
+    ) async {
       await pumpBadge(tester, CredentialStatus.expired, small: true);
 
-      expect(find.text('Card is invalid'), findsOneWidget);
+      expect(find.text('Card is invalid'), findsNothing);
+      expect(find.bySemanticsLabel('Card is invalid'), findsOneWidget);
+      final context = tester.element(find.byType(CredentialValidityBadge));
+      expect(dotColor(tester), Theme.of(context).colorScheme.error);
     });
   });
 }

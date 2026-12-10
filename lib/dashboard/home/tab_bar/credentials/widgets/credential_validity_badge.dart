@@ -2,8 +2,11 @@ import 'package:altme/app/app.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A green "valid" or red "invalid" dot with its label. Nothing is shown
-/// while the status is not known (still checking, offline).
+/// A green "valid" or red "invalid" dot, with its label beside it. Nothing is
+/// shown while the status is not known (still checking, offline).
+///
+/// The [small] variant is the dot alone, for the corner of a card in a list.
+/// The label stays available to screen readers.
 class CredentialValidityBadge extends StatelessWidget {
   const CredentialValidityBadge({
     super.key,
@@ -13,7 +16,7 @@ class CredentialValidityBadge extends StatelessWidget {
 
   final CredentialStatus? credentialStatus;
 
-  /// A smaller badge on a background, for the corner of a card in a list.
+  /// Only the dot, on a thin outline so it stays visible on any card.
   final bool small;
 
   @override
@@ -24,40 +27,42 @@ class CredentialValidityBadge extends StatelessWidget {
     final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final label = isValid ? l10n.cardIsValid : l10n.cardIsInvalid;
-    final textTheme = Theme.of(context).textTheme;
+    final color = isValid ? Colors.green : colorScheme.error;
 
-    final row = Row(
+    if (small) {
+      return Semantics(
+        label: label,
+        child: Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: colorScheme.surface, width: 0.5),
+          ),
+        ),
+      );
+    }
+
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: small ? 8 : 10,
-          height: small ? 8 : 10,
-          decoration: BoxDecoration(
-            color: isValid ? Colors.green : colorScheme.error,
-            shape: BoxShape.circle,
-          ),
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        SizedBox(width: small ? 4 : 6),
+        const SizedBox(width: 6),
         Flexible(
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: (small ? textTheme.labelSmall : textTheme.bodyMedium)
-                ?.copyWith(color: colorScheme.onSurface),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
           ),
         ),
       ],
-    );
-
-    if (!small) return row;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: colorScheme.surface.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: row,
     );
   }
 }
