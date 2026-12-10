@@ -18,6 +18,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockingjay/mockingjay.dart';
+import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
 
 import '../../helpers/helpers.dart';
@@ -139,6 +140,11 @@ class MockMessageCubit extends MockCubit<ExceptionMessage>
 
 class MockRouteCubit extends MockCubit<String?> implements RouteCubit {}
 
+class MockOIDC4VCIClient extends Mock implements OIDC4VCIClient {}
+
+class MockRefreshingProfileCubit extends MockCubit<ProfileState>
+    implements ProfileCubit {}
+
 void main() {
   late FlavorCubit flavorCubit;
   late SplashCubit splashCubit;
@@ -189,7 +195,7 @@ void main() {
     when(() => routeCubit.state).thenReturn(null);
   });
 
-  Widget makeTestableWidget() {
+  Widget makeTestableWidget({ProfileCubit? profile}) {
     return MultiBlocProvider(
       providers: [
         BlocProvider<FlavorCubit>(create: (context) => flavorCubit),
@@ -197,7 +203,9 @@ void main() {
         BlocProvider<WalletConnectCubit>(
           create: (context) => walletConnectCubit,
         ),
-        BlocProvider<ProfileCubit>(create: (context) => profileCubit),
+        BlocProvider<ProfileCubit>(
+          create: (context) => profile ?? profileCubit,
+        ),
         BlocProvider<AdvanceSettingsCubit>(
           create: (context) => advanceSettingsCubit,
         ),
@@ -327,6 +335,97 @@ void main() {
 
           await tester.pumpAndSettle();
           expect(find.byType(StarterPage), findsOneWidget);
+        },
+      );
+    });
+
+    group('Profile not loaded yet', () {
+      testWidgets('draws the splash with the AltMe branding at once', (
+        tester,
+      ) async {
+        final profile = MockRefreshingProfileCubit();
+        when(
+          () => profile.state,
+        ).thenReturn(ProfileState(model: ProfileModel.empty()));
+
+        await tester.pumpApp(makeTestableWidget(profile: profile));
+        await tester.pump();
+
+        expect(find.byType(BasePage), findsOneWidget);
+        expect(find.byType(WalletLogo), findsOneWidget);
+        expect(find.textContaining(Parameters.appName), findsOneWidget);
+      });
+
+      testWidgets('takes the enterprise branding once the profile is loaded', (
+        tester,
+      ) async {
+        final empty = ProfileModel.empty();
+        final enterprise = empty.copyWith(
+          profileType: ProfileType.enterprise,
+          profileSetting: empty.profileSetting.copyWith(
+            generalOptions: empty.profileSetting.generalOptions.copyWith(
+              splashScreenTitle: 'Acme Wallet',
+              tagLine: 'Acme tagline',
+            ),
+          ),
+        );
+        final profile = MockRefreshingProfileCubit();
+        when(() => profile.oidc4vc).thenReturn(MockOIDC4VCIClient());
+        whenListen(
+          profile,
+          Stream.fromIterable([
+            ProfileState(model: empty, status: AppStatus.loading),
+            ProfileState(model: enterprise, status: AppStatus.success),
+          ]),
+          initialState: ProfileState(model: empty),
+        );
+
+        await tester.pumpApp(makeTestableWidget(profile: profile));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Acme Wallet'), findsOneWidget);
+        expect(find.text('Acme tagline'), findsOneWidget);
+      });
+    });
+
+    group('Profile refresh', () {
+      testWidgets(
+        'keeps the splash on screen when the profile leaves success',
+        (tester) async {
+          registerFallbackValue(MockQRCodeScanCubit());
+          final profile = MockRefreshingProfileCubit();
+          when(() => profile.oidc4vc).thenReturn(MockOIDC4VCIClient());
+          when(
+            () => credentialsCubit.addWalletCredential(
+              qrCodeScanCubit: any(named: 'qrCodeScanCubit'),
+              profileLinkedId: any(named: 'profileLinkedId'),
+            ),
+          ).thenAnswer((_) async {});
+          // What refreshHighAssuranceProfile emits once the wallet provider
+          // configuration arrives.
+          whenListen(
+            profile,
+            Stream.fromIterable([
+              ProfileState(
+                model: ProfileModel.empty(),
+                status: AppStatus.loading,
+              ),
+              ProfileState(
+                model: ProfileModel.empty(),
+                status: AppStatus.addEuropeanProfile,
+              ),
+            ]),
+            initialState: ProfileState(
+              model: ProfileModel.empty(),
+              status: AppStatus.success,
+            ),
+          );
+
+          await tester.pumpApp(makeTestableWidget(profile: profile));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(BasePage), findsOneWidget);
+          expect(find.byType(WalletLogo), findsOneWidget);
         },
       );
     });

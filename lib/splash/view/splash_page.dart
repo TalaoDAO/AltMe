@@ -155,10 +155,13 @@ class _SplashViewState extends State<SplashView> {
         ProfileCubitListener,
         messageCubitListener,
       ],
+      // The splash draws from the first frame with the AltMe branding, then
+      // takes the branding of the loaded profile (an enterprise profile has
+      // its own). It ignores the later loading, error or addEuropeanProfile
+      // states: it is the screen behind the fingerprint prompt.
       child: BlocBuilder<ProfileCubit, ProfileState>(
+        buildWhen: (previous, current) => current.status == AppStatus.success,
         builder: (context, state) {
-          if (state.status != AppStatus.success) return Container();
-
           return BasePage(
             backgroundColor: Theme.of(context).colorScheme.surface,
             scrollView: false,

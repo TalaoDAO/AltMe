@@ -193,12 +193,22 @@ class CredentialsCubit extends Cubit<CredentialsState> {
     }
 
     /// device info card
-    final walletCredentialCards = await credentialListFromCredentialSubjectType(
-      CredentialSubjectType.walletCredential,
+    // Read the repository rather than reload the cubit: a reload shows the
+    // loading overlay, at startup over the fingerprint prompt.
+    final savedCredentials = await credentialsRepository.findAll();
+    final hasWalletCredential = savedCredentials.any(
+      (credential) =>
+          (credential.profileLinkedId == null ||
+              credential.profileLinkedId == profileLinkedId) &&
+          credential
+                  .credentialPreview
+                  .credentialSubjectModel
+                  .credentialSubjectType ==
+              CredentialSubjectType.walletCredential,
     );
-    final payload = jwtDecode.parseJwt(walletAttestationData);
 
-    if (walletCredentialCards.isEmpty) {
+    if (!hasWalletCredential) {
+      final payload = jwtDecode.parseJwt(walletAttestationData);
       final id = 'urn:uuid:${const Uuid().v4()}';
       final walletCredential = CredentialModel(
         id: id,
