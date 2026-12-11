@@ -46,9 +46,12 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true">
 
+            <!-- app_links handles every link: Flutter's own deep linking would
+                 also push the link as a route, an unknown one, whose
+                 PageNotFound pops the screen on top (AltMe #3581). -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
-                android:value="true"/>
+                android:value="false"/>
 
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
