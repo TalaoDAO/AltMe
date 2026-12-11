@@ -67,33 +67,45 @@ class DeveloperDetails extends StatelessWidget {
           valueColor: valueColor,
           showVertically: showVertically,
         ),
-        if (header != null)
-          CredentialField(
-            padding: const EdgeInsets.only(top: 10),
-            title: l10n.header,
-            value: header,
-            titleColor: titleColor,
-            valueColor: valueColor,
-            showVertically: showVertically,
+        // The JSON keeps the previous display, title then value, full width,
+        // in the rows of the card details.
+        ClaimRowsScope.none(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (header != null)
+                  CredentialField(
+                    padding: const EdgeInsets.only(top: 10),
+                    title: l10n.header,
+                    value: header,
+                    titleColor: titleColor,
+                    valueColor: valueColor,
+                    showVertically: showVertically,
+                  ),
+                if (payload != null)
+                  CredentialField(
+                    padding: const EdgeInsets.only(top: 10),
+                    title: l10n.payload,
+                    value: payload,
+                    titleColor: titleColor,
+                    valueColor: valueColor,
+                    showVertically: showVertically,
+                  ),
+                if (data != null)
+                  CredentialField(
+                    padding: const EdgeInsets.only(top: 10),
+                    title: l10n.data,
+                    value: data,
+                    titleColor: titleColor,
+                    valueColor: valueColor,
+                    showVertically: showVertically,
+                  ),
+              ],
+            ),
           ),
-        if (payload != null)
-          CredentialField(
-            padding: const EdgeInsets.only(top: 10),
-            title: l10n.payload,
-            value: payload,
-            titleColor: titleColor,
-            valueColor: valueColor,
-            showVertically: showVertically,
-          ),
-        if (data != null)
-          CredentialField(
-            padding: const EdgeInsets.only(top: 10),
-            title: l10n.data,
-            value: data,
-            titleColor: titleColor,
-            valueColor: valueColor,
-            showVertically: showVertically,
-          ),
+        ),
       ],
     );
   }

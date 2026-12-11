@@ -5,14 +5,23 @@ import 'package:material_ui/material_ui.dart';
 /// the review screens: its label at the start in a regular weight, its value
 /// at the end in bold, a hairline under the row.
 class ClaimRowsScope extends InheritedWidget {
-  const ClaimRowsScope({required super.child, super.key});
+  const ClaimRowsScope({required super.child, super.key}) : rows = true;
 
-  /// Whether [context] is below a [ClaimRowsScope].
+  /// Below it, inside a [ClaimRowsScope], `CredentialField`s are drawn as
+  /// they are outside one: the title, then the value, e.g. the JSON of the
+  /// developer mode.
+  const ClaimRowsScope.none({required super.child, super.key}) : rows = false;
+
+  /// Whether the `CredentialField`s below are drawn as rows.
+  final bool rows;
+
+  /// Whether [context] is below a [ClaimRowsScope] that draws rows.
   static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ClaimRowsScope>() != null;
+      context.dependOnInheritedWidgetOfExactType<ClaimRowsScope>()?.rows ??
+      false;
 
   @override
-  bool updateShouldNotify(ClaimRowsScope oldWidget) => false;
+  bool updateShouldNotify(ClaimRowsScope oldWidget) => rows != oldWidget.rows;
 }
 
 /// A card whose `CredentialField`s are rows (see [ClaimRowsScope]), as the
