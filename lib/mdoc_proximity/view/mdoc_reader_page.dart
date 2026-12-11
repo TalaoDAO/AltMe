@@ -458,14 +458,8 @@ class _Portrait extends StatelessWidget {
 }
 
 /// The bytes of a portrait given as a `data:` URI or as base64.
-Uint8List? _decodePortrait(String? portrait) {
-  if (portrait == null) return null;
-  try {
-    return base64Decode(portrait.split(',').last);
-  } on FormatException {
-    return null;
-  }
-}
+Uint8List? _decodePortrait(String? portrait) =>
+    portrait == null ? null : decodeImageData(portrait);
 
 /// The issuer's display name of [element], else its identifier made readable.
 String _label(

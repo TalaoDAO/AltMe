@@ -177,7 +177,8 @@ Object? _displayValue(Object? value) {
   return cborToJson(value);
 }
 
-/// [bytes] as a `data:` URI when they are a JPEG or PNG image, else `null`.
+/// [bytes] as a `data:` URI when they are a JPEG, PNG or JPEG 2000 image,
+/// else `null`.
 String? mdocImageDataUri(Uint8List bytes) {
   final mimeType = _imageMimeType(bytes);
   return mimeType == null
@@ -199,5 +200,6 @@ String? _imageMimeType(Uint8List bytes) {
       bytes[3] == 0x47) {
     return 'image/png';
   }
+  if (isJpeg2000(bytes)) return jpeg2000MimeType;
   return null;
 }

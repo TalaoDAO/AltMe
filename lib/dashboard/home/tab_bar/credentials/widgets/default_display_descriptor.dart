@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:altme/app/app.dart';
 import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
@@ -333,11 +331,5 @@ class DefaultCardBody extends StatelessWidget {
       : portrait;
 }
 
-Uint8List? _decodePortrait(String? portrait) {
-  if (portrait == null) return null;
-  try {
-    return base64Decode(portrait.split(',').last);
-  } on FormatException {
-    return null;
-  }
-}
+Uint8List? _decodePortrait(String? portrait) =>
+    portrait == null ? null : decodeImageData(portrait);

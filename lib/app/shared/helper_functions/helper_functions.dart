@@ -23,6 +23,7 @@ import 'package:tezart/tezart.dart';
 import 'package:uuid/uuid.dart';
 import 'package:x509_plus/x509.dart' as x509;
 
+export 'image_data.dart';
 export 'is_connected_to_internet.dart';
 export 'test_platform.dart';
 export 'x509_subject_fields.dart';

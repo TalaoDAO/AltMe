@@ -1,4 +1,5 @@
 import 'package:altme/app/shared/enum/enum.dart';
+import 'package:altme/app/shared/helper_functions/image_data.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vp_transaction/qes_approval/qes_approval_handler.dart';
 import 'package:altme/oidc4vp_transaction/transaction_handler.dart';
@@ -166,7 +167,11 @@ class Parameters {
   // Used to display picture on the card. This picture is found in the
   // credential data
   static const pictureOnCardKeyList = ['picture', 'face', 'portrait'];
-  static const pictureOnCardValueTypeList = ['image/jpeg', 'image/png'];
+  static const pictureOnCardValueTypeList = [
+    'image/jpeg',
+    'image/png',
+    jpeg2000MimeType,
+  ];
 
   // The claim, with an image value, shown on the card of the credential
   // details instead of the attribute list: `portrait` in an mdoc, `picture`

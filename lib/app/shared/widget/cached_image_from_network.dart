@@ -1,5 +1,6 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:altme/app/shared/helper_functions/image_data.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,9 +92,7 @@ class CachedImageFromNetwork extends StatelessWidget {
                     : ErrorWidget(errorMessage: errorMessage),
               )
             : Image.memory(
-                base64Decode(
-                  url.replaceAll(RegExp('data:image/[^;]+;base64,'), ''),
-                ),
+                decodeImageData(url) ?? Uint8List(0),
                 fit: fit,
                 width: width,
                 height: height,

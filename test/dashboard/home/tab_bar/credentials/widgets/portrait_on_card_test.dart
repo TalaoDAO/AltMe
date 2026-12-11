@@ -48,6 +48,25 @@ CredentialModel _fixture(String name) => CredentialModel.fromJson(
       as Map<String, dynamic>,
 );
 
+/// The mDL fixture with a JPEG 2000 portrait in place of its JPEG one.
+CredentialModel _mdlWithJpeg2000Portrait() {
+  final jp2 = File(
+    'test/app/shared/helper_functions/fixtures/portrait.jp2',
+  ).readAsBytesSync();
+  final json =
+      jsonDecode(
+            File(
+              'test/dashboard/home/tab_bar/credentials/detail/view/fixtures/'
+              'mdl_with_portrait.json',
+            ).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
+  ((json['data'] as Map<String, dynamic>)['credentialSubject']
+          as Map<String, dynamic>)['org.iso.18013.5.1']['portrait'] =
+      'data:image/jp2;base64,${base64.encode(jp2)}';
+  return CredentialModel.fromJson(json);
+}
+
 void main() {
   late CredentialModel mdl;
   late CredentialModel pid;
@@ -152,6 +171,25 @@ void main() {
       );
 
       expectPortraitOnCardOnly();
+    });
+
+    testWidgets('shows a JPEG 2000 mDL portrait on the card', (tester) async {
+      await pumpHome(
+        tester,
+        inList(
+          CredentialsDisplayItem(
+            credentialModel: _mdlWithJpeg2000Portrait(),
+            onTap: () {},
+            isDiscover: false,
+          ),
+        ),
+      );
+
+      expectPortraitOnCardOnly();
+      // The card shows the picture decoded into a bitmap Flutter reads.
+      final image = tester.widget<Image>(find.byType(Image)).image;
+      expect((image as MemoryImage).bytes.sublist(0, 2), ascii.encode('BM'));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('shows the SD-JWT PID portrait on the card', (tester) async {
