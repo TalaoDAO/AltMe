@@ -70,24 +70,28 @@ class _ClaimRow extends StatelessWidget {
           spacing: 16,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    claim.label,
-                    style: theme.textTheme.bodyMedium!.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (note != null)
+              child: Padding(
+                // A nested claim is indented under its parent.
+                padding: EdgeInsetsDirectional.only(start: 16.0 * claim.depth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      note,
-                      style: theme.textTheme.bodySmall!.copyWith(
+                      claim.label,
+                      style: theme.textTheme.bodyMedium!.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                ],
+                    if (note != null)
+                      Text(
+                        note,
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             // Half the row each, the value against the end.
