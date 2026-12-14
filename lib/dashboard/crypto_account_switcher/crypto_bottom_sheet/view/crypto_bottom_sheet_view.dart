@@ -1,7 +1,7 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/crypto_account_switcher/crypto_bottom_sheet/view/crypto_account_switcher.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CryptoBottomSheetView extends StatelessWidget {
   const CryptoBottomSheetView({super.key});

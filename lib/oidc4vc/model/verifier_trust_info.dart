@@ -9,12 +9,27 @@ class VerifierTrustInfo extends Equatable {
     required this.name,
     required this.isTrusted,
     this.purpose,
+    this.logoUri,
+    this.trustedListEnabled = true,
   });
 
   final String name;
   final bool isTrusted;
   final String? purpose;
 
+  /// The `logo_uri` the verifier declares in its client metadata.
+  final String? logoUri;
+
+  /// Whether the profile checks verifiers against a trusted list: when it
+  /// does not, no trust mark is shown.
+  final bool trustedListEnabled;
+
   @override
-  List<Object?> get props => [name, isTrusted, purpose];
+  List<Object?> get props => [
+    name,
+    isTrusted,
+    purpose,
+    logoUri,
+    trustedListEnabled,
+  ];
 }

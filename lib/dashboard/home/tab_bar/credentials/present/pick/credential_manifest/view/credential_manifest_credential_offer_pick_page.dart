@@ -6,10 +6,9 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
-
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 class CredentialManifestOfferPickPage extends StatelessWidget {

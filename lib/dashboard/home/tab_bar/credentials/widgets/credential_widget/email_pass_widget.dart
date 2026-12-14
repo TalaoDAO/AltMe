@@ -2,8 +2,8 @@ import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/lang/lang.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 class EmailPassWidget extends StatelessWidget {

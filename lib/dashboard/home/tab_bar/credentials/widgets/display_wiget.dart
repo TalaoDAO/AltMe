@@ -1,6 +1,6 @@
 import 'package:altme/dashboard/dashboard.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 class DisplayWidget extends StatelessWidget {

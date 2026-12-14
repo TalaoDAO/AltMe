@@ -1,8 +1,8 @@
 import 'package:altme/app/shared/shared.dart';
 import 'package:altme/l10n/l10n.dart';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BiometricsSwitch extends StatelessWidget {
   const BiometricsSwitch({super.key, this.onChange, required this.value});

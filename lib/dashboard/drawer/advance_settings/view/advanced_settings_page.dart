@@ -1,8 +1,8 @@
 import 'package:altme/app/shared/widget/widget.dart';
 import 'package:altme/dashboard/drawer/advance_settings/advance_settings.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 // this page is not used anymore
 class AdvancedSettingsPage extends StatelessWidget {

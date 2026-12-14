@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/matrix_notification/matrix_notification.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NotifyIcon extends StatelessWidget {
   const NotifyIcon({super.key, required this.onTap, this.badgeCount = 0});

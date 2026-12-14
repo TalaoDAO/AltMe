@@ -14,10 +14,10 @@ import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:did_kit/did_kit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mockingjay/mockingjay.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
@@ -521,6 +521,16 @@ void main() {
         ),
       ).thenThrow(Exception('Failed to set value'));
 
+      final profileCubit = ProfileCubit(
+        didKitProvider: didKitProvider,
+        jwtDecode: JWTDecode(),
+        oidc4vc: oidc4vc,
+        secureStorageProvider: secureStorageProvider,
+        langCubit: MockLangCubit(),
+        highAssuranceConfigurationLoader: () async =>
+            throw Exception('offline'),
+      );
+
       final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
         didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
@@ -529,13 +539,7 @@ void main() {
         splashCubit: splashCubit,
         altmeChatSupportCubit: altmeChatSupportCubit,
         matrixNotificationCubit: matrixNotificationCubit,
-        profileCubit: ProfileCubit(
-          didKitProvider: didKitProvider,
-          jwtDecode: JWTDecode(),
-          oidc4vc: oidc4vc,
-          secureStorageProvider: secureStorageProvider,
-          langCubit: MockLangCubit(),
-        ),
+        profileCubit: profileCubit,
         flavorCubit: flavorCubit,
         activityLogManager: activityLogManager,
         credentialsCubit: credentialsCubit,
@@ -556,6 +560,14 @@ void main() {
             onBoardingVerifyPhraseCubit: onBoardingVerifyPhraseCubit,
             onboardingCubit: onboardingCubit,
           ),
+        ),
+        // The loading overlay shows the wallet logo, above the routes.
+        wrapApp: (app) => MultiBlocProvider(
+          providers: [
+            BlocProvider<ProfileCubit>.value(value: profileCubit),
+            BlocProvider<FlavorCubit>.value(value: flavorCubit),
+          ],
+          child: app,
         ),
       );
       await tester.pumpAndSettle();

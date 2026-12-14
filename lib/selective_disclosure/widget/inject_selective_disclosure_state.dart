@@ -1,7 +1,7 @@
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/selective_disclosure/widget/display_selective_disclosure.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ConsumeSelectiveDisclosureCubit extends StatelessWidget {
   const ConsumeSelectiveDisclosureCubit({

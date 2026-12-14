@@ -1,4 +1,4 @@
-// to enable ebsi profile again revert commit with label: 
+// to enable ebsi profile again revert commit with label:
 // Remove EBSI from profile list #3504
 enum ProfileType { defaultOne, diipv5, EUDIW, custom, enterprise }
 
@@ -12,9 +12,9 @@ extension ProfileTypeX on ProfileType {
       case ProfileType.diipv5:
         return 'DIIP V5.0';
       case ProfileType.defaultOne:
-        return 'Default';
+        return 'Baseline Profile';
       case ProfileType.EUDIW:
-        return 'EUDI Wallet';
+        return 'High Assurance Profile';
     }
   }
 

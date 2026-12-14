@@ -6,14 +6,14 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   bluetooth_low_energy_windows
   connectivity_plus
-  file_saver
   file_selector_windows
   flutter_secure_storage_windows
   local_auth_windows
+  file_saver
   permission_handler_windows
   secure_application
-  share_plus
   url_launcher_windows
+  share_plus
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

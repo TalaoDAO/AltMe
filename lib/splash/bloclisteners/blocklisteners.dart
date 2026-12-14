@@ -16,9 +16,9 @@ import 'package:altme/scan/scan.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
 
@@ -55,6 +55,13 @@ final messageCubitListener = BlocListener<MessageCubit, ExceptionMessage>(
 
 final ProfileCubitListener = BlocListener<ProfileCubit, ProfileState>(
   listener: (BuildContext context, ProfileState state) {
+    if (state.status == AppStatus.error && state.message != null) {
+      AlertMessage.showStateMessage(
+        context: context,
+        stateMessage: state.message!,
+      );
+    }
+
     if (state.status == AppStatus.addEuropeanProfile) {
       context.read<CredentialsCubit>().addWalletCredential(
         qrCodeScanCubit: context.read<QRCodeScanCubit>(),

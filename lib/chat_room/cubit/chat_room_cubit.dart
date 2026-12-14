@@ -7,8 +7,7 @@ import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter_chat_types/flutter_chat_types.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:matrix/matrix.dart' hide User;
 import 'package:oidc4vc/oidc4vc.dart';
@@ -44,9 +43,9 @@ abstract class ChatRoomCubit extends Cubit<ChatRoomState> {
     return _notificationStreamController!.stream;
   }
 
-  Future<void> onSendPressed(PartialText partialText) async {
+  Future<void> onSendPressed(String text) async {
     final sendPressedFuture = matrixChat.onSendPressed(
-      partialText: partialText,
+      text: text,
       onMessageCreated: (message) async {
         emit(state.copyWith(messages: [message, ...state.messages]));
         //
@@ -57,56 +56,58 @@ abstract class ChatRoomCubit extends Cubit<ChatRoomState> {
     return sendPressedFuture;
   }
 
+  /// Opens a file message: a sent file from its local path, a received one
+  /// after downloading and decrypting it through its matrix event.
   Future<void> handleMessageTap(Message message) async {
-    if (message is FileMessage) {
-      var localPath = message.uri;
-
-      if (message.uri.startsWith('http')) {
-        try {
-          final index = state.messages.indexWhere(
-            (element) => element.id == message.id,
-          );
-          final updatedMessage = (state.messages[index] as FileMessage)
-              .copyWith(isLoading: true);
-
-          state.messages[index] = updatedMessage;
-          emit(state.copyWith(messages: state.messages));
-
-          final httpClient = http.Client();
-          final request = await httpClient.get(Uri.parse(message.uri));
-          final bytes = request.bodyBytes;
-          final documentsDir = (await getApplicationDocumentsDirectory()).path;
-          localPath = '$documentsDir/${message.name}';
-
-          if (!File(localPath).existsSync()) {
-            final file = File(localPath);
-            await file.writeAsBytes(bytes);
-          }
-        } finally {
-          final index = state.messages.indexWhere(
-            (element) => element.id == message.id,
-          );
-          final updatedMessage = (state.messages[index] as FileMessage)
-              .copyWith(isLoading: null);
-
-          state.messages[index] = updatedMessage;
-          emit(state.copyWith(messages: state.messages));
-        }
-      }
-
-      await OpenFile.open(localPath);
+    if (message is! FileMessage) return;
+    final event = message.event;
+    if (event == null) {
+      await OpenFile.open(message.source);
+      return;
     }
+
+    final documentsDir = (await getApplicationDocumentsDirectory()).path;
+    final localPath = '$documentsDir/${message.name}';
+    if (!File(localPath).existsSync()) {
+      _setFileLoading(message.id, isLoading: true);
+      try {
+        final file = await event.downloadAndDecryptAttachment();
+        await File(localPath).writeAsBytes(file.bytes);
+      } finally {
+        _setFileLoading(message.id, isLoading: false);
+      }
+    }
+    await OpenFile.open(localPath);
   }
 
-  void handlePreviewDataFetched(TextMessage message, PreviewData previewData) {
+  void _setFileLoading(String messageId, {required bool isLoading}) {
+    _updateMessage(
+      messageId,
+      (message) => message.copyWith(
+        metadata: {...?message.metadata, MatrixMessage.isLoadingKey: isLoading},
+      ),
+    );
+  }
+
+  void handleLinkPreviewDataFetched(
+    TextMessage message,
+    LinkPreviewData linkPreviewData,
+  ) {
+    _updateMessage(
+      message.id,
+      (message) =>
+          (message as TextMessage).copyWith(linkPreviewData: linkPreviewData),
+    );
+  }
+
+  void _updateMessage(String messageId, Message Function(Message) update) {
     final index = state.messages.indexWhere(
-      (element) => element.id == message.id,
+      (element) => element.id == messageId,
     );
-    final updatedMessage = (state.messages[index] as TextMessage).copyWith(
-      previewData: previewData,
-    );
-    state.messages[index] = updatedMessage;
-    emit(state.copyWith(messages: state.messages));
+    if (index == -1) return;
+    final messages = List.of(state.messages);
+    messages[index] = update(messages[index]);
+    emit(state.copyWith(messages: messages));
   }
 
   Future<void> handleFileSelection() {
@@ -208,17 +209,14 @@ abstract class ChatRoomCubit extends Cubit<ChatRoomState> {
       if (event.roomId == _roomId && event.type == 'm.room.message') {
         final txId = event.unsigned?['transaction_id'] as String?;
         if (state.messages.any((element) => element.id == txId)) {
-          final index = state.messages.indexWhere(
-            (element) => element.id == txId,
+          _updateMessage(
+            txId!,
+            (message) => message.copyWith(
+              status: mapEventStatusToMessageStatus(event.status),
+            ),
           );
-          final updatedMessage = state.messages[index].copyWith(
-            status: matrixChat.mapEventStatusToMessageStatus(event.status),
-          );
-          final newMessages = List.of(state.messages);
-          newMessages[index] = updatedMessage;
-          emit(state.copyWith(messages: newMessages));
         } else {
-          final Message message = matrixChat.mapEventToMessage(event);
+          final message = mapEventToMessage(event);
           emit(state.copyWith(messages: [message, ...state.messages]));
         }
 
@@ -255,7 +253,7 @@ abstract class ChatRoomCubit extends Cubit<ChatRoomState> {
       if (unreadMessageCount > 0) {
         final unreadMessageEventIds = state.messages
             .take(unreadMessageCount)
-            .map((e) => e.remoteId)
+            .map((e) => e.eventId)
             .toList();
         logger.i(
           'unread message event ids lenght: ${unreadMessageEventIds.length}',

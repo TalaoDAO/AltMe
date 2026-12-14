@@ -90,6 +90,7 @@ class FakeLogData extends Fake implements LogData {}
 
 void main() {
   setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
     registerFallbackValue(FakeLogData());
   });
 
@@ -121,6 +122,11 @@ void main() {
       credentialsCubit = MockCredentialsCubit();
 
       when(() => secureStorageProvider.get(any())).thenAnswer((_) async => '');
+      when(
+        () => secureStorageProvider.get(
+          SecureStorageKeys.europeanWalletProfileSetting,
+        ),
+      ).thenAnswer((_) async => null);
 
       when(
         () => secureStorageProvider.set(any(), any()),
@@ -136,6 +142,8 @@ void main() {
         oidc4vc: MockOIDC4VC(),
         secureStorageProvider: secureStorageProvider,
         langCubit: MockLangCubit(),
+        highAssuranceConfigurationLoader: () async =>
+            throw Exception('offline'),
       );
     });
 
@@ -168,6 +176,30 @@ void main() {
       ).called(1);
 
       verify(() => homeCubit.emitHasWallet()).called(1);
+    });
+
+    test('ends on the High Assurance profile, offline', () async {
+      when(() => homeCubit.emitHasWallet()).thenAnswer((_) async => {});
+      await generateAccount(
+        mnemonic: mnemonicString.split(' '),
+        keyGenerator: keyGenerator,
+        didKitProvider: didKitProvider,
+        homeCubit: homeCubit,
+        walletCubit: walletCubit,
+        splashCubit: splashCubit,
+        altmeChatSupportCubit: altmeChatSupportCubit,
+        matrixNotificationCubit: matrixNotificationCubit,
+        profileCubit: profileCubit,
+        activityLogManager: activityLogManager,
+        credentialsCubit: credentialsCubit,
+        qrCodeScanCubit: qrCodeScanCubit,
+      );
+
+      expect(profileCubit.state.model.profileType, ProfileType.EUDIW);
+      expect(
+        profileCubit.state.model.profileSetting,
+        await ProfileSetting.highAssurance(),
+      );
     });
 
     test('should initiate chat if enterprise profile installed', () async {

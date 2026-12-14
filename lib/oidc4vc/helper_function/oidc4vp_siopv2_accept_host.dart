@@ -10,9 +10,9 @@ import 'package:altme/oidc4vp_transaction/data/oidc4vp_transaction_factory.dart'
 import 'package:altme/oidc4vp_transaction/domain/transaction_data.dart';
 import 'package:altme/oidc4vp_transaction/presentation/oidc4_vp_transaction_page.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jwt_decode/jwt_decode.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:trusted_list/trusted_list.dart';
 
@@ -55,6 +55,22 @@ Future<void> oidc4vpSiopV2AcceptHost({
     );
     response = JWTDecode().decodePayload(token: encodedData as String);
     jwtHeader = JWTDecode().decodeHeader(token: encodedData);
+  }
+
+  /// The verifier's client_metadata, for the logo on the consent sheet. A
+  /// metadata that cannot be read only costs the logo.
+  Map<String, dynamic>? clientMetadata;
+  try {
+    final inRequest = response?['client_metadata'];
+    if (inRequest is Map<String, dynamic>) {
+      clientMetadata = inRequest;
+    } else if (inRequest is String) {
+      clientMetadata = jsonDecode(inRequest) as Map<String, dynamic>;
+    } else {
+      clientMetadata = await getClientMetada(uri: uri, client: client);
+    }
+  } catch (_) {
+    clientMetadata = null;
   }
 
   /// purpose, taken from the presentation_definition when it is embedded
@@ -225,6 +241,7 @@ Future<void> oidc4vpSiopV2AcceptHost({
     showPrompt: showPrompt,
     jwtHeader: jwtHeader,
     purpose: purpose,
+    clientMetadata: clientMetadata,
   ).show();
 
   // Default action if there is no prompt

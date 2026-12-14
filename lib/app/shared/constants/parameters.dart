@@ -1,8 +1,9 @@
 import 'package:altme/app/shared/enum/enum.dart';
+import 'package:altme/app/shared/helper_functions/image_data.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vp_transaction/qes_approval/qes_approval_handler.dart';
 import 'package:altme/oidc4vp_transaction/transaction_handler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 class Parameters {
@@ -115,10 +116,6 @@ class Parameters {
 
   // false for talao
   // 'true' for altme
-  static const bool supportDefiCompliance = false;
-
-  // false for talao
-  // 'true' for altme
   static const bool supportCryptoAccountOwnershipInDiscoverForEnterpriseMode =
       false;
   // false for talao
@@ -168,11 +165,17 @@ class Parameters {
   // Used to display picture on the card. This picture is found in the
   // credential data
   static const pictureOnCardKeyList = ['picture', 'face', 'portrait'];
-  static const pictureOnCardValueTypeList = ['image/jpeg', 'image/png'];
+  static const pictureOnCardValueTypeList = [
+    'image/jpeg',
+    'image/png',
+    jpeg2000MimeType,
+  ];
 
-  // An SD-JWT or mdoc claim with this name and an image value is shown on
-  // the card of the credential details, not in the attribute list.
-  static const portraitOnCardKey = 'portrait';
+  // The claim, with an image value, shown on the card of the credential
+  // details instead of the attribute list: `portrait` in an mdoc, `picture`
+  // in an SD-JWT.
+  static String portraitKeyFor(String format) =>
+      format == VCFormatType.mdoc.vcValue ? 'portrait' : 'picture';
 
   /// The profile policy (a policy file of `package:oidc4vc`) and mode that
   /// govern the protocol flows of a [ProfileType].

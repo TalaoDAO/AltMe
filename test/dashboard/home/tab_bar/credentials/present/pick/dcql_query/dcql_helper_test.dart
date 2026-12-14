@@ -13,9 +13,10 @@ String _encode(Map<String, dynamic> part) =>
     base64Url.encode(utf8.encode(jsonEncode(part))).replaceAll('=', '');
 
 void main() {
+  const qtspVct = 'https://openid4vc-hub.com/credentials/qtsp-service-user';
   final issuerJwt =
       '${_encode({'alg': 'ES256', 'typ': 'dc+sd-jwt'})}.'
-      '${_encode({'vct': 'https://openid4vc-hub.com/credentials/qtsp-service-user'})}'
+      '${_encode({'vct': qtspVct})}'
       '.signature';
   final uri = Uri.parse(
     'openid4vp://?client_id=x509_hash%3Aabc&nonce=n-0S6_WzA2Mj',
@@ -111,13 +112,13 @@ void main() {
   group('selectMatchPerCredential', () {
     const vct = 'https://openid4vc-hub.com/credentials/qtsp-service-user';
 
-    SdJwtDigitalCredential sdJwt(
-      String name,
-    ) => SdJwtDigitalCredential.fromSdJwt(
-      sdJwtToken:
-          '${_encode({'alg': 'ES256', 'typ': 'dc+sd-jwt'})}.'
-          '${_encode({'vct': vct, 'name': name, '_sd_alg': 'sha-256'})}.signature~',
-    );
+    SdJwtDigitalCredential sdJwt(String name) =>
+        SdJwtDigitalCredential.fromSdJwt(
+          sdJwtToken:
+              '${_encode({'alg': 'ES256', 'typ': 'dc+sd-jwt'})}.'
+              '${_encode({'vct': vct, 'name': name, '_sd_alg': 'sha-256'})}'
+              '.signature~',
+        );
 
     final query = DcqlCredentialQuery.fromJson({
       'credentials': [

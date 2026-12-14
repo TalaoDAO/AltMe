@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:altme/app/app.dart';
 import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:flutter_chat_types/flutter_chat_types.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:logger/logger.dart';
 import 'package:matrix/matrix.dart' hide User;
 
@@ -12,7 +12,7 @@ abstract class MatrixChatInterface {
   User? user;
   final Logger logger = getLogger('MatrixChatInterface');
   Future<void> onSendPressed({
-    required PartialText partialText,
+    required String text,
     required OnMessageCreated onMessageCreated,
   });
   Future<String> createRoomAndInviteSupport(
@@ -27,9 +27,6 @@ abstract class MatrixChatInterface {
   Future<void> handleFileSelection({
     required OnMessageCreated onMessageCreated,
   });
-  Message mapEventToMessage(Event event);
-  Status mapEventStatusToMessageStatus(EventStatus status);
-  String getThumbnail({required String url, int width = 500, int height = 500});
   Future<String> login({required String username, required String password});
   Future<void> register({
     required String did,

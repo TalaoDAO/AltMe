@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
@@ -1943,82 +1945,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Explore the world of true identity ownership.';
 
   @override
-  String get failedToInitCamera => 'Camera initialization failed!';
-
-  @override
-  String get chooseMethodPageOver18Title =>
-      'Choose a method to get your Over 18 Proof';
-
-  @override
-  String get chooseMethodPageOver13Title =>
-      'Choose a method to get your Over 13 Proof';
-
-  @override
-  String get chooseMethodPageOver15Title =>
-      'Choose a method to get your Over 15 Proof';
-
-  @override
-  String get chooseMethodPageOver21Title =>
-      'Choose a method to get your Over 21 Proof';
-
-  @override
-  String get chooseMethodPageOver50Title =>
-      'Choose a method to get your Over 50 Proof';
-
-  @override
-  String get chooseMethodPageOver65Title =>
-      'Choose a method to get your Over 65 Proof';
-
-  @override
-  String get chooseMethodPageAgeRangeTitle =>
-      'Choose a method to get your Age Range Proof';
-
-  @override
-  String get chooseMethodPageVerifiableIdTitle =>
-      'Choose a method to get your Verifiable Id Proof';
-
-  @override
-  String get chooseMethodPageDefiComplianceTitle =>
-      'Choose a method to get your Defi Compliance Proof';
-
-  @override
-  String get chooseMethodPageSubtitle =>
-      'Get verified by taking a real-time photo of yourself or by a classic ID document check .';
-
-  @override
-  String get kycTitle => 'Quick photo of you (1min)';
-
-  @override
-  String get kycSubtitle =>
-      'Get instantly verified by taking a photo of yourself.';
-
-  @override
-  String get passbaseTitle => 'Full ID document check';
-
-  @override
-  String get passbaseSubtitle =>
-      'Get verified with an ID card, passport or driving license.';
-
-  @override
-  String get verifyYourAge => 'Verify your age';
-
-  @override
-  String get verifyYourAgeSubtitle =>
-      'This age verification process is very easy and simple. All it requires is a real-time photo.';
-
-  @override
-  String get verifyYourAgeDescription =>
-      'By accepting, you agree that we use a picture to estimate your age. The estimation is done by our partner Yoti that uses your picture only for this purpose and immediately deletes it.\n\nFor more info, review our Privacy Policy.';
-
-  @override
   String get accept => 'Accept';
 
   @override
   String get decline => 'Decline';
-
-  @override
-  String get yotiCameraAppbarTitle =>
-      'Please, position your face in the center';
 
   @override
   String get cameraSubtitle =>
@@ -2578,26 +2508,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backup => 'Backup';
 
   @override
-  String get takePicture => 'Take a picture';
-
-  @override
-  String get kyc => 'KYC';
-
-  @override
-  String get aiSystemWasNotAbleToEstimateYourAge =>
-      'AI system was not able to estimate your age';
-
-  @override
-  String youGotAgeCredentials(Object credential) {
-    return 'You got your $credential credential.';
-  }
-
-  @override
-  String yourAgeEstimationIs(Object ageEstimate) {
-    return 'Your AI age estimation is $ageEstimate years';
-  }
-
-  @override
   String get credentialNotFound => 'Credential Not Found';
 
   @override
@@ -3015,6 +2925,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardIsExpired => 'Card is expired';
 
   @override
+  String get cardIsInvalid => 'Card is invalid';
+
+  @override
   String get signatureIsInvalid => 'Signature is invalid';
 
   @override
@@ -3286,6 +3199,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get credentialPickTitle => 'Choose the credential(s) to get';
 
   @override
+  String get credentialPickSelectTitle => 'Select credentials';
+
+  @override
+  String get credentialPickAvailable => 'Available credentials';
+
+  @override
   String get credentialShareTitle => 'Review the request';
 
   @override
@@ -3452,6 +3371,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get purposeLabel => 'Purpose';
 
   @override
+  String get requestedByLabel => 'Requested by';
+
+  @override
+  String get sharedDataTitle => 'Data to be shared';
+
+  @override
   String get shareInformationTitle => 'Share your information?';
 
   @override
@@ -3524,6 +3449,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow Bluetooth access to share with the reader.';
 
   @override
+  String get qrScannerCameraPermission =>
+      'Allow camera access to scan QR codes.';
+
+  @override
   String get mdocProximityOpenSettings => 'Open settings';
 
   @override
@@ -3561,6 +3490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mdocReaderDocumentVerified =>
       'Issuer and device signatures verified';
+
+  @override
+  String get mdocReaderSharedDataTitle => 'Data received';
 
   @override
   String get mdocReaderNotVerified => 'Not verified';
@@ -3751,4 +3683,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dcqlSharedDataLabel => 'Data shared from this attestation';
+
+  @override
+  String get walletAttestationUnavailable =>
+      'The wallet could not get its attestation from the wallet provider. Check your connection; the wallet will try again when needed.';
 }

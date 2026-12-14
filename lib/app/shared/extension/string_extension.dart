@@ -3,8 +3,8 @@ import 'dart:math';
 
 import 'package:convert/convert.dart';
 import 'package:decimal/decimal.dart';
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension StringExtension on String {
   String get formatNumber {

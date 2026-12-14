@@ -6,7 +6,7 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:bloc/bloc.dart';
 import 'package:devicelocale/devicelocale.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
 
 class LangCubit extends Cubit<LangState> {

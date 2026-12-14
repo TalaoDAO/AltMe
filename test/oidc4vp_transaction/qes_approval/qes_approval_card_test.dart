@@ -1,9 +1,8 @@
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/oidc4vp_transaction/qes_approval/qes_approval_card.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 import '../../golden_test_config.dart';
@@ -44,9 +43,7 @@ void main() {
         theme: AppTheme.seedThemeData(Brightness.dark, null),
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(

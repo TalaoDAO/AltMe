@@ -1,5 +1,5 @@
 import 'package:altme/app/shared/widget/phrase_word.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MnemonicDisplay extends StatelessWidget {
   const MnemonicDisplay({super.key, required this.mnemonic});

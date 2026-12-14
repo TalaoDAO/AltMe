@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef KeyboardTapCallback = dynamic Function(String text);
 
@@ -68,12 +68,12 @@ class NumericKeyboard extends StatelessWidget {
       height: keyboardSize.height,
       margin: const EdgeInsets.only(top: 16),
       alignment: Alignment.center,
-      child: RawKeyboardListener(
+      child: KeyboardListener(
         focusNode: _focusNode,
         autofocus: true,
-        onKey: (event) {
-          if (event is RawKeyUpEvent) {
-            if (keyboardItems.contains(event.data.keyLabel)) {
+        onKeyEvent: (event) {
+          if (event is KeyUpEvent) {
+            if (keyboardItems.contains(event.logicalKey.keyLabel)) {
               onKeyboardTap(event.logicalKey.keyLabel);
               return;
             }

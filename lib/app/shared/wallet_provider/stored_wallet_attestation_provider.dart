@@ -12,14 +12,18 @@ import 'package:uuid/uuid.dart';
 /// Presents the Wallet Instance Attestation stored when a wallet provider
 /// profile was set up, per OAuth 2.0 Attestation-Based Client Authentication.
 ///
-/// The attestation is fetched once, when the profile is loaded, and kept in
-/// secure storage; it is bound (`cnf.jwk`) to the wallet attestation key that
-/// requested it. Each request gets a fresh proof of possession signed with
+/// The attestation is fetched when the profile is set up or, failing that,
+/// the first time one is needed ([acquire]), and kept in secure storage; it
+/// is bound (`cnf.jwk`) to the wallet attestation key that requested it.
+/// Each request gets a fresh proof of possession signed with
 /// that key, issued by the `client_id` the attestation assigns (its `sub`) and
 /// addressed to the authorization server that checks it (draft 11, §5.1).
 class StoredWalletAttestationProvider implements WalletAttestationProvider {
   /// Creates a provider over the attestation kept in [secureStorageProvider].
-  const StoredWalletAttestationProvider({required this.secureStorageProvider});
+  const StoredWalletAttestationProvider({
+    required this.secureStorageProvider,
+    this.acquire,
+  });
 
   /// How long a proof of possession stays valid.
   static const Duration proofOfPossessionLifetime = Duration(minutes: 5);
@@ -31,6 +35,10 @@ class StoredWalletAttestationProvider implements WalletAttestationProvider {
   /// Where the attestation and its key are kept.
   final SecureStorageProvider secureStorageProvider;
 
+  /// Asks the wallet provider for an attestation and stores it, when none is
+  /// stored yet. Returns whether it succeeded.
+  final Future<bool> Function()? acquire;
+
   @override
   Future<ClientAttestationPair?> attestationFor({
     required String credentialIssuer,
@@ -38,9 +46,15 @@ class StoredWalletAttestationProvider implements WalletAttestationProvider {
     String? challenge,
     Map<String, dynamic>? issuerMetadata,
   }) async {
-    final attestation = await secureStorageProvider.get(
+    var attestation = await secureStorageProvider.get(
       SecureStorageKeys.walletAttestationData,
     );
+    if (attestation == null && acquire != null) {
+      await acquire!();
+      attestation = await secureStorageProvider.get(
+        SecureStorageKeys.walletAttestationData,
+      );
+    }
     if (attestation == null) {
       throw ResponseMessage(
         data: {

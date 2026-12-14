@@ -1,7 +1,7 @@
 import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LoyaltyCardSupportChatPage extends StatelessWidget {
   const LoyaltyCardSupportChatPage({

@@ -46,7 +46,7 @@ class ProximityReader extends Equatable {
     final leaf = chains.values.firstOrNull?.$1.first;
     final organisation = leaf == null
         ? null
-        : x509SubjectField(leaf, oidName: 'organizationName');
+        : x509SubjectField(leaf, oid: x509OrganizationName);
 
     return ProximityReader(
       name: organisation ?? entities.nonNulls.firstOrNull?.name,

@@ -6,10 +6,10 @@ void main() {
     test('Get Title', () {
       expect(ProfileType.custom.getTitle(name: ''), 'Custom');
       expect(ProfileType.diipv5.getTitle(name: ''), 'DIIP V5.0');
-      expect(ProfileType.defaultOne.getTitle(name: ''), 'Default');
+      expect(ProfileType.defaultOne.getTitle(name: ''), 'Baseline Profile');
       expect(ProfileType.enterprise.getTitle(name: ''), 'Enterprise');
       expect(ProfileType.enterprise.getTitle(name: 'Test'), 'Test');
-      expect(ProfileType.EUDIW.getTitle(name: ''), 'EUDI Wallet');
+      expect(ProfileType.EUDIW.getTitle(name: ''), 'High Assurance Profile');
     });
 
     test('Get VC ID', () {

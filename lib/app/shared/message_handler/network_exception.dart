@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:altme/app/app.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NetworkException with MessageHandler {
   NetworkException({this.message, this.data, this.headers});
@@ -129,6 +129,7 @@ class NetworkException with MessageHandler {
               data: error.response?.data,
             );
           case DioExceptionType.connectionTimeout:
+          case DioExceptionType.transformTimeout:
             networkException = NetworkException(
               message: NetworkError.NETWORK_ERROR_REQUEST_TIMEOUT,
               data: error.response?.data,

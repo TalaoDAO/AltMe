@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:altme/app/app.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
+
 part 'logging.dart';
 
 const _defaultConnectTimeout = Duration(minutes: 1);
@@ -131,12 +132,10 @@ class DioClient {
         uri.contains(Urls.chainbornMembershipCardUrl) ||
         uri.contains(Urls.twitterCardUrl)) {
       await dotenv.load();
-      final YOTI_AI_API_KEY = dotenv.get('YOTI_AI_API_KEY');
 
       requestHeaders = <String, dynamic>{
         'Content-Type': 'application/json; charset=UTF-8',
         'accept': 'application/json',
-        'X-API-KEY': YOTI_AI_API_KEY,
       };
     }
     final requestOptions = (options ?? Options()).copyWith(

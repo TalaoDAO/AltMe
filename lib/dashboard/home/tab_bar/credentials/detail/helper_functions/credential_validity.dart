@@ -1,0 +1,270 @@
+import 'dart:convert';
+
+import 'package:altme/app/app.dart';
+import 'package:altme/dashboard/dashboard.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/detail/helper_functions/verify_credential.dart';
+import 'package:altme/oidc4vc/helper_function/verify_encoded_data.dart';
+import 'package:did_kit/did_kit.dart';
+import 'package:dio/dio.dart';
+import 'package:jwt_decode/jwt_decode.dart';
+import 'package:oidc4vc/oidc4vc.dart';
+
+/// The validity of [item]: its expiry first, then its status list and its
+/// signature. When the status cannot be fetched (offline, server down) it is
+/// [CredentialStatus.unknown]. The security level setting does not apply
+/// here: it only gates presentations.
+///
+/// [dio] serves the status list and key lookups that do not go through
+/// [client]; a new [Dio] is used when omitted.
+Future<CredentialStatus> credentialValidity({
+  required CredentialModel item,
+  required ProfileModel profileModel,
+  required DIDKitProvider didKitProvider,
+  required DioClient client,
+  required JWTDecode jwtDecode,
+  Dio? dio,
+}) async {
+  try {
+    return await _CredentialValidity(
+      item: item,
+      profileModel: profileModel,
+      didKitProvider: didKitProvider,
+      client: client,
+      jwtDecode: jwtDecode,
+      dio: dio ?? Dio(),
+    ).check();
+  } on NetworkException {
+    return CredentialStatus.unknown;
+  } on DioException {
+    return CredentialStatus.unknown;
+  } catch (_) {
+    return CredentialStatus.invalidStatus;
+  }
+}
+
+class _CredentialValidity {
+  _CredentialValidity({
+    required this.item,
+    required this.profileModel,
+    required this.didKitProvider,
+    required this.client,
+    required this.jwtDecode,
+    required this.dio,
+  });
+
+  final CredentialModel item;
+  final ProfileModel profileModel;
+  final DIDKitProvider didKitProvider;
+  final DioClient client;
+  final JWTDecode jwtDecode;
+  final Dio dio;
+
+  CustomOidc4VcProfile get _customOidc4vcProfile => profileModel
+      .profileSetting
+      .selfSovereignIdentityOptions
+      .customOidc4vcProfile;
+
+  bool get _useOAuthAuthorizationServerLink =>
+      useOauthServerAuthEndPoint(profileModel);
+
+  Future<CredentialStatus> check() async {
+    final expirationDate = item.expirationDate;
+    if (expirationDate != null &&
+        !UiDate.parseExpirationDate(expirationDate).isAfter(DateTime.now())) {
+      return CredentialStatus.expired;
+    }
+
+    /// if credential has no status there is no point in verifying it
+    if (item.data['status'] == null) return CredentialStatus.noStatus;
+
+    if (item.credentialPreview.credentialSubjectModel.credentialSubjectType ==
+        CredentialSubjectType.walletCredential) {
+      return CredentialStatus.active;
+    }
+
+    final tokenStatus = await _tokenStatusList();
+    if (tokenStatus != null) return tokenStatus;
+
+    final credentialStatus = item.credentialPreview.credentialStatus;
+    if (credentialStatus is Map<String, dynamic>) {
+      final status = await _statusListCredential(credentialStatus);
+      if (status != null) return status;
+    }
+    if (credentialStatus is List<dynamic>) {
+      for (final iteratedData in credentialStatus) {
+        if (iteratedData is Map<String, dynamic>) {
+          final status = await _statusListCredential(iteratedData);
+          if (status != null) return status;
+        }
+      }
+    }
+
+    final jwt = item.jwt;
+    if (jwt != null) return _jwtSignature(jwt);
+
+    if (item.credentialPreview.credentialStatus != null) {
+      final revocationStatus = await item.checkRevocationStatus();
+      if (revocationStatus != CredentialStatus.active) {
+        return CredentialStatus.invalidStatus;
+      }
+    }
+    return _proofOfPurpose();
+  }
+
+  /// The token status list (`status.status_list`) of an SD-JWT or JWT
+  /// credential: null when it has none or is not revoked.
+  Future<CredentialStatus?> _tokenStatusList() async {
+    final status = item.data['status'];
+    if (status is! Map<String, dynamic>) return null;
+    final statusList = status['status_list'];
+    if (statusList is! Map<String, dynamic>) return null;
+
+    final statusListUri = statusList['uri']?.toString();
+    final statusListIndex = int.tryParse(statusList['idx'].toString());
+    if (statusListUri == null || statusListIndex == null) return null;
+
+    final response = await client.get(
+      statusListUri,
+      headers: {
+        'Content-Type': 'application/json; charset=UTF-8',
+        'accept': 'application/statuslist+jwt',
+      },
+      isCachingEnabled: _customOidc4vcProfile.statusListCache,
+      options: Options().copyWith(
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+      ),
+    );
+
+    final payload = jwtDecode.parseJwt(response.toString());
+
+    final isVerified = await verifyStatusListToken(
+      statusListToken: response.toString(),
+      issuer: payload['iss']?.toString() ?? item.issuer,
+      jwtDecode: jwtDecode,
+      referencedTokenKey: item.jwt == null
+          ? null
+          : x5cLeafKey(jwt: item.jwt!, jwtDecode: jwtDecode),
+      isCachingEnabled: _customOidc4vcProfile.statusListCache,
+      useOAuthAuthorizationServerLink: _useOAuthAuthorizationServerLink,
+      dio: dio,
+    );
+
+    if (isVerified != VerificationType.verified) {
+      return CredentialStatus.statusListInvalidSignature;
+    }
+
+    final newStatusList = payload['status_list'];
+    if (newStatusList is Map<String, dynamic>) {
+      final lst = newStatusList['lst'].toString();
+      if (getBit(index: statusListIndex, encodedList: lst) != 0) {
+        // revoked
+        return CredentialStatus.invalidStatus;
+      }
+    }
+    return null;
+  }
+
+  /// A `credentialStatus` entry of a W3C credential: null when not revoked.
+  Future<CredentialStatus?> _statusListCredential(
+    Map<String, dynamic> credentialStatus,
+  ) async {
+    final data = CredentialStatusField.fromJson(credentialStatus);
+
+    // TODO(hawkbee): Using Dio directly is solving the issue but
+    /// it probably means an issue.
+    /// in the parameters of DioClient
+    /// Status invalid of an emailpass in a jwt_vc_json format #3283
+    final response = await dio.get<String>(
+      data.statusListCredential,
+      options: Options(
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+      ),
+    );
+
+    final payload = jwtDecode.parseJwt(response.toString());
+
+    // verify the signature of the VC with the kid of the JWT
+    final isVerified = await verifyEncodedData(
+      issuer: payload['iss']?.toString() ?? item.issuer,
+      jwtDecode: jwtDecode,
+      jwt: response.toString(),
+      fromStatusList: true,
+      isCachingEnabled: _customOidc4vcProfile.statusListCache,
+      useOAuthAuthorizationServerLink: _useOAuthAuthorizationServerLink,
+      dio: dio,
+    );
+
+    if (isVerified != VerificationType.verified) {
+      return CredentialStatus.statusListInvalidSignature;
+    }
+
+    final vc = payload['vc'];
+    if (vc is! Map<String, dynamic>) return null;
+    final credentialSubject = vc['credentialSubject'];
+    if (credentialSubject is! Map<String, dynamic>) return null;
+    final encodedList = credentialSubject['encodedList'];
+    if (encodedList is! String) return null;
+
+    final statusListIndex = int.tryParse(data.statusListIndex);
+    if (statusListIndex == null) {
+      throw Exception('statusListIndex is not a numeric value');
+    }
+    if (getBit(index: statusListIndex, encodedList: encodedList) != 0) {
+      // revoked
+      return CredentialStatus.invalidStatus;
+    }
+    return null;
+  }
+
+  Future<CredentialStatus> _jwtSignature(String jwt) async {
+    final header = jwtDecode.decodeHeader(token: jwt);
+
+    Map<String, dynamic>? publicKeyJwk;
+
+    final x5c = header['x5c'];
+    if (x5c != null && x5c is List) {
+      // clientId = '' because the iss which was used is not mandatory
+      publicKeyJwk = await checkX509(
+        encodedData: jwt,
+        header: header,
+        clientId: '',
+      );
+    }
+
+    final isVerified = await verifyEncodedData(
+      issuer: item.issuer,
+      jwtDecode: jwtDecode,
+      jwt: jwt,
+      publicKeyJwk: publicKeyJwk,
+      useOAuthAuthorizationServerLink: _useOAuthAuthorizationServerLink,
+      isSdJwtVc:
+          item.getFormat == VCFormatType.vcSdJWT.vcValue ||
+          item.getFormat == VCFormatType.dcSdJWT.vcValue,
+      dio: dio,
+    );
+
+    return isVerified == VerificationType.verified
+        ? CredentialStatus.active
+        : CredentialStatus.invalidSignature;
+  }
+
+  Future<CredentialStatus> _proofOfPurpose() async {
+    if (item.data.isEmpty) return CredentialStatus.pending;
+
+    final vcStr = jsonEncode(item.data);
+    final optStr = jsonEncode({'proofPurpose': 'assertionMethod'});
+    final result = await didKitProvider.verifyCredential(vcStr, optStr);
+    final jsonResult = jsonDecode(result) as Map<String, dynamic>;
+
+    if ((jsonResult['warnings'] as List).isNotEmpty) {
+      return CredentialStatus.active;
+    }
+    if ((jsonResult['errors'] as List).isNotEmpty) {
+      return CredentialStatus.invalidStatus;
+    }
+    return CredentialStatus.active;
+  }
+}

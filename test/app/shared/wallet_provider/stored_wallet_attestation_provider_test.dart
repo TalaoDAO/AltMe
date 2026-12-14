@@ -106,6 +106,64 @@ void main() {
       await expectLater(attestationFor(), throwsA(isA<ResponseMessage>()));
     });
 
+    group('with acquire', () {
+      var acquireCalls = 0;
+      late StoredWalletAttestationProvider acquiring;
+
+      setUp(() => acquireCalls = 0);
+
+      StoredWalletAttestationProvider withAcquire(
+        Future<bool> Function() acquire,
+      ) => StoredWalletAttestationProvider(
+        secureStorageProvider: secureStorage,
+        acquire: () {
+          acquireCalls++;
+          return acquire();
+        },
+      );
+
+      Future<ClientAttestationPair?> acquiringAttestationFor() =>
+          acquiring.attestationFor(credentialIssuer: 'https://issuer.example');
+
+      test('acquires one when none is stored, then presents it', () async {
+        final attestation = _walletInstanceAttestation(
+          boundTo: _publicJwk(attestationKey),
+        );
+        storeAttestation(null);
+        acquiring = withAcquire(() async {
+          storeAttestation(attestation);
+          return true;
+        });
+
+        final pair = await acquiringAttestationFor();
+
+        expect(acquireCalls, 1);
+        expect(pair?.attestation, attestation);
+      });
+
+      test('does not acquire when one is stored', () async {
+        storeAttestation(
+          _walletInstanceAttestation(boundTo: _publicJwk(attestationKey)),
+        );
+        acquiring = withAcquire(() async => true);
+
+        await acquiringAttestationFor();
+
+        expect(acquireCalls, 0);
+      });
+
+      test('refuses when acquiring fails', () async {
+        storeAttestation(null);
+        acquiring = withAcquire(() async => false);
+
+        await expectLater(
+          acquiringAttestationFor(),
+          throwsA(isA<ResponseMessage>()),
+        );
+        expect(acquireCalls, 1);
+      });
+    });
+
     test('attests no credential-binding keys', () async {
       expect(
         await provider.keyAttestationProofsFor(

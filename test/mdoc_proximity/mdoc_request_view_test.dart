@@ -4,13 +4,15 @@ import 'dart:io';
 import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/enum/type/language_type.dart';
 import 'package:altme/dashboard/dashboard.dart';
+import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:altme/mdoc_proximity/mdoc_proximity.dart';
+import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -108,7 +110,6 @@ void main() {
     WidgetTester tester, {
     required Map<String, List<CredentialModel>> candidates,
     List<ProximityDocumentRequest> requested = documents,
-    ProximityReader reader = const ProximityReader(),
   }) async {
     shared = null;
     declined = false;
@@ -126,7 +127,6 @@ void main() {
           body: MdocRequestView(
             documents: requested,
             candidates: candidates,
-            reader: reader,
             onShare: (disclosures) => shared = disclosures,
             onDecline: () => declined = true,
           ),
@@ -134,9 +134,6 @@ void main() {
       ),
     );
   }
-
-  /// Shown values are in selectable text, with their label.
-  Finder value(String text) => find.textContaining(text);
 
   group('MdocRequestView', () {
     testWidgets('names the attestation answering each requested document', (
@@ -158,10 +155,10 @@ void main() {
         find.text("You don't have the requested attestation"),
         findsOneWidget,
       );
-      expect(find.text('Data shared from this attestation'), findsOneWidget);
+      expect(find.byType(CredentialSummaryCard), findsOneWidget);
+      expect(find.text('Data to be shared'), findsOneWidget);
       // A single candidate: nothing to pick.
-      expect(find.byIcon(Icons.radio_button_checked), findsNothing);
-      expect(find.byIcon(Icons.radio_button_off), findsNothing);
+      expect(find.byType(SelectionCheckBox), findsNothing);
     });
 
     testWidgets('shares only what the answering attestation holds', (
@@ -206,9 +203,7 @@ void main() {
       expect(shared?.map((disclosure) => disclosure.mdoc.id), ['pid', 'mdl']);
     });
 
-    testWidgets('folds each requested element, its value one tap away', (
-      tester,
-    ) async {
+    testWidgets('lists each requested element with its value', (tester) async {
       await pump(
         tester,
         candidates: {
@@ -217,22 +212,11 @@ void main() {
         requested: [documents.first],
       );
 
-      final rows = find.byType(FoldedClaim);
-      expect(rows, findsNWidgets(2));
-      Finder doe() =>
-          find.descendant(of: rows.first, matching: value('DOE'));
-      expect(doe(), findsNothing);
-
-      await tester.tap(rows.first);
-      await tester.pumpAndSettle();
-      expect(doe(), findsOneWidget);
+      expect(find.byType(ClaimRows), findsOneWidget);
+      expect(find.byType(ExpansionTile), findsNothing);
+      expect(find.text('DOE'), findsOneWidget);
       // Not held: listed, shown as missing.
-      await tester.tap(rows.last);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: rows.last, matching: value('—')),
-        findsOneWidget,
-      );
+      expect(find.text('—'), findsOneWidget);
     });
 
     testWidgets('says which elements the reader will keep', (tester) async {
@@ -254,8 +238,8 @@ void main() {
       expect(find.text('Kept by the reader'), findsOneWidget);
     });
 
-    testWidgets('lists every attestation of a type with a radio, the first '
-        'picked, and a tap on a card picks it', (tester) async {
+    testWidgets('lists every attestation of a type with a check box, the '
+        'first picked, and a tap on a card picks it', (tester) async {
       await pump(
         tester,
         candidates: {
@@ -264,11 +248,11 @@ void main() {
         requested: [documents.first],
       );
 
-      final cards = find.byType(CredentialShareCard);
+      final cards = find.byType(CredentialSummaryCard);
       expect(cards, findsNWidgets(2));
-      final radios = find.byType(CredentialSelectionMark);
+      final marks = find.byType(SelectionCheckBox);
       bool picked(int index) =>
-          tester.widget<CredentialSelectionMark>(radios.at(index)).selected;
+          tester.widget<SelectionCheckBox>(marks.at(index)).checked;
       expect([picked(0), picked(1)], [true, false]);
 
       await tester.ensureVisible(find.byType(CredentialCardImage).last);
@@ -302,21 +286,9 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('names a reader the trusted list verifies', (tester) async {
-      await pump(
-        tester,
-        candidates: {
-          eudiPidDocType: [pid],
-        },
-        reader: const ProximityReader(name: 'City Hall', isTrusted: true),
-      );
-
-      expect(find.text('Requested by'), findsOneWidget);
-      expect(find.text('City Hall'), findsOneWidget);
-      expect(find.text('Verified organisation'), findsOneWidget);
-    });
-
-    testWidgets('warns about a reader that did not sign', (tester) async {
+    testWidgets('does not show who asks nor whether it is trusted', (
+      tester,
+    ) async {
       await pump(
         tester,
         candidates: {
@@ -324,8 +296,13 @@ void main() {
         },
       );
 
-      expect(find.text('Unknown reader'), findsOneWidget);
-      expect(find.text('Organisation not verified'), findsOneWidget);
+      expect(find.text('Requested by'), findsNothing);
+      expect(find.text('Unknown reader'), findsNothing);
+      expect(find.byType(TrustedMark), findsNothing);
+      expect(
+        find.text('The identity of this organisation could not be verified.'),
+        findsNothing,
+      );
     });
 
     testWidgets('declines', (tester) async {

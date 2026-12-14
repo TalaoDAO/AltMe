@@ -1,0 +1,337 @@
+{
+  "blockchainOptions": {
+    "associatedAddressFormat": "ldp_vc",
+    "bnbSupport": false,
+    "ethereumSupport": false,
+    "fantomSupport": false,
+    "hederaSupport": false,
+    "infuraApiKey": null,
+    "infuraRpcNode": false,
+    "polygonSupport": false,
+    "etherlinkSupport": false,
+    "tezosSupport": false,
+    "tzproApiKey": null,
+    "tzproRpcNode": false,
+    "testnet": false
+  },
+  "discoverCardsOptions": {
+    "displayDefi": false,
+    "displayHumanity": false,
+    "displayHumanityJwt": false,
+    "displayOver13": false,
+    "displayOver15": false,
+    "displayOver18": false,
+    "displayOver18Jwt": false,
+    "displayOver18SdJwt": false,
+    "displayOver21": false,
+    "displayOver50": false,
+    "displayOver65": false,
+    "displayEmailPass": false,
+    "displayEmailPassJwt": false,
+    "displayPhonePass": false,
+    "displayPhonePassJwt": false,
+    "displayPhonePassSdJwt": false,
+    "displayAgeRange": false,
+    "displayVerifiableId": false,
+    "displayVerifiableIdJwt": false,
+    "displayVerifiableIdSdJwt": false,
+    "displayGender": false,
+    "displayExternalIssuer": [
+      {
+        "name": "",
+        "description": "Get your proof of email in seconds",
+        "category": "professionalCards",
+        "redirect": null,
+        "background_url": "",
+        "background_image": null,
+        "logo": null,
+        "background_color": "#65A30D",
+        "text_color": "#F8FAFC",
+        "how_to_get_it": null,
+        "issuer_id": null,
+        "subtitle": "Prove your emaiil address",
+        "validity_period": null,
+        "why_get_this_card": null,
+        "website": null,
+        "title": "Proof of Email",
+        "url": "https://issuer.talao.co/emailproof-hub"
+      }
+    ],
+    "displayChainborn": false,
+    "displayTezotopia": false,
+    "displayEmailPassSdJwt": false
+  },
+  "generalOptions": {
+    "walletType": "talao",
+    "companyName": "EUDIW",
+    "companyWebsite": "",
+    "companyLogo": "https://wallet-provider.com/static/uploads/wallet-logos/15/company_logo_5bb7f24a3f304d30bde8d21e4dd88734.png",
+    "companyLogoLight": "https://wallet-provider.com/static/uploads/wallet-logos/15/company_logo_light_33c1b8c963254407ba27260a33c2cdae.jpeg",
+    "tagLine": "Prototype",
+    "splashScreenTitle": "EUDI wallet profile",
+    "profileName": "",
+    "profileVersion": "31",
+    "published": "2026-11-20T00:00:00.000",
+    "profileId": "version 3.2",
+    "customerPlan": "free",
+    "primaryColor": "#4F46E5"
+  },
+  "helpCenterOptions": {
+    "customChatSupport": false,
+    "customChatSupportName": "Talao",
+    "customEmail": "contact@talao.io",
+    "customEmailSupport": false,
+    "displayChatSupport": false,
+    "displayEmailSupport": false,
+    "displayNotification": false,
+    "customNotification": false,
+    "customNotificationRoom": "None"
+  },
+  "readerRequests": [
+    {
+      "id": "f4a37b0a-84f9-47d6-8068-a61a25999a8f",
+      "name": "Person Identification Data",
+      "query": {
+        "eu.europa.ec.eudi.pid.1": {
+          "eu.europa.ec.eudi.pid.1": {
+            "birth_date": false,
+            "family_name": false,
+            "given_name": false,
+            "portrait": false
+          }
+        }
+      }
+    },
+    {
+      "id": "78fcf26e-12a3-40ef-8e73-2cb96fa12e30",
+      "name": "Driving License",
+      "query": {
+        "org.iso.18013.5.1.mDL": {
+          "org.iso.18013.5.1": {
+            "birth_date": false,
+            "family_name": false,
+            "given_name": false,
+            "portrait": false
+          }
+        }
+      }
+    },
+    {
+      "id": "b1c07297-25ca-43be-bde7-f742ab5dc659",
+      "name": "Employee Badge",
+      "query": {
+        "com.openid4vc-hub.employee.1": {
+          "com.openid4vc-hub.employee.1": {
+            "employee_id": false,
+            "family_name": false,
+            "given_name": false,
+            "portrait": false
+          }
+        }
+      }
+    },
+    {
+      "credential_metadata": {
+        "com.bcdiploma.attestation-reussite-diplome.1": {
+          "claims": [
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Nom"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "Family name"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "family_name"
+              ]
+            },
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Prénom"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "Given name"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "given_name"
+              ]
+            },
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Intitulé du diplôme"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "Degree title"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "qualification_title"
+              ]
+            },
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Année universitaire"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "Academic year"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "academic_year"
+              ]
+            },
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Mention"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "Grade"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "grade"
+              ]
+            },
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Crédits ECTS"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "ECTS credits"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "ects_credits"
+              ]
+            },
+            {
+              "display": [
+                {
+                  "locale": "fr-FR",
+                  "name": "Établissement"
+                },
+                {
+                  "locale": "en-US",
+                  "name": "Awarding institution"
+                }
+              ],
+              "path": [
+                "com.bcdiploma.attestation-reussite-diplome.1",
+                "awarding_body"
+              ]
+            }
+          ],
+          "display": [
+            {
+              "background_color": "#003399",
+              "background_image": {
+                "uri": "https://openid4vc-hub.com/credential-assets/9bf1633511574e99bee3bdf437bb1a34.png"
+              },
+              "description": "Attestation de réussite à un diplôme de l'enseignement supérieur",
+              "locale": "fr-FR",
+              "name": "Attestation de réussite au diplôme",
+              "text_color": "#FFFFFF"
+            },
+            {
+              "background_color": "#003399",
+              "background_image": {
+                "uri": "https://openid4vc-hub.com/credential-assets/c207328ae35b4c988639fe56be918e6d.png"
+              },
+              "description": "Certificate of completion of a higher education degree",
+              "locale": "en-US",
+              "name": "Certificate of degree completion",
+              "text_color": "#FFFFFF"
+            }
+          ]
+        }
+      },
+      "id": "5fae81e1-2ffa-4b9a-916d-ed803d9b7244",
+      "name": "Attestation de réussite au diplôme",
+      "query": {
+        "com.bcdiploma.attestation-reussite-diplome.1": {
+          "com.bcdiploma.attestation-reussite-diplome.1": {
+            "academic_year": false,
+            "awarding_body": false,
+            "ects_credits": false,
+            "family_name": false,
+            "given_name": false,
+            "grade": false,
+            "qualification_title": false
+          }
+        }
+      }
+    }
+  ],
+  "selfSovereignIdentityOptions": {
+    "customOidc4vcProfile": {
+      "clientAuthentication": "wia",
+      "credentialManifestSupport": false,
+      "client_id": "urn:altme:0001",
+      "client_secret": "FGbzMrvUpeFr",
+      "cryptoHolderBinding": true,
+      "defaultDid": "none",
+      "oidc4vciDraft": "18",
+      "oidc4vpDraft": "30",
+      "scope": true,
+      "proofHeader": "jwk",
+      "securityLevel": false,
+      "statusListCache": true,
+      "pushAuthorizationRequest": true,
+      "siopv2Draft": "12",
+      "subjectSyntaxeType": "wia_sub",
+      "vcFormat": "ldp_vc",
+      "formatsSupported": [
+        "dc+sd-jwt",
+        "mso_mdoc"
+      ],
+      "proofType": "jwt",
+      "dpopSupport": true,
+      "displayMode": false
+    },
+    "displayManageDecentralizedId": false,
+    "proximityPeripheralServer": true,
+    "proximityCentralClient": true
+  },
+  "settingsMenu": {
+    "displayDeveloperMode": true,
+    "displayHelpCenter": false,
+    "displayProfile": false,
+    "displaySelfSovereignIdentity": false,
+    "displayActivityLog": true
+  },
+  "version": "3.2",
+  "walletSecurityOptions": {
+    "confirmSecurityVerifierAccess": false,
+    "displaySecurityAdvancedSettings": true,
+    "secureSecurityAuthenticationWithPinCode": false,
+    "verifySecurityIssuerWebsiteIdentity": false,
+    "trustedListUrl": "https://wallet-provider.com/.well-known/trusted-lists/eudiw.json",
+    "trustedList": true
+  }
+}

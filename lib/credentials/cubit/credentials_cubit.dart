@@ -193,12 +193,22 @@ class CredentialsCubit extends Cubit<CredentialsState> {
     }
 
     /// device info card
-    final walletCredentialCards = await credentialListFromCredentialSubjectType(
-      CredentialSubjectType.walletCredential,
+    // Read the repository rather than reload the cubit: a reload shows the
+    // loading overlay, at startup over the fingerprint prompt.
+    final savedCredentials = await credentialsRepository.findAll();
+    final hasWalletCredential = savedCredentials.any(
+      (credential) =>
+          (credential.profileLinkedId == null ||
+              credential.profileLinkedId == profileLinkedId) &&
+          credential
+                  .credentialPreview
+                  .credentialSubjectModel
+                  .credentialSubjectType ==
+              CredentialSubjectType.walletCredential,
     );
-    final payload = jwtDecode.parseJwt(walletAttestationData);
 
-    if (walletCredentialCards.isEmpty) {
+    if (!hasWalletCredential) {
+      final payload = jwtDecode.parseJwt(walletAttestationData);
       final id = 'urn:uuid:${const Uuid().v4()}';
       final walletCredential = CredentialModel(
         id: id,
@@ -744,99 +754,6 @@ class CredentialsCubit extends Cubit<CredentialsState> {
         switch (category) {
           case CredentialCategory.identityCards:
 
-            /// over 13
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayOver13) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over13,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
-            /// Over 15
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayOver15) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over15,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
-            /// Over 18
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayOver18) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over18,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-            if (formatsSupported.contains(VCFormatType.vcSdJWT) &&
-                discoverCardsOptions.displayOver18SdJwt) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over18,
-                  formatType: VCFormatType.vcSdJWT,
-                ),
-              );
-            }
-            if (formatsSupported.contains(VCFormatType.dcSdJWT) &&
-                discoverCardsOptions.displayOver18SdJwt) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over18,
-                  formatType: VCFormatType.dcSdJWT,
-                ),
-              );
-            }
-            if (formatsSupported.contains(VCFormatType.jwtVcJson) &&
-                discoverCardsOptions.displayOver18Jwt) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over18,
-                  formatType: VCFormatType.jwtVcJson,
-                ),
-              );
-            }
-
-            /// Over 21
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayOver21) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over21,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
-            /// Over 50
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayOver50) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over50,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
-            /// Over 65
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayOver65) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.over65,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
             /// verifiableIdCard
             if (formatsSupported.contains(VCFormatType.ldpVc) &&
                 discoverCardsOptions.displayVerifiableId) {
@@ -871,49 +788,6 @@ class CredentialsCubit extends Cubit<CredentialsState> {
                 CredInfo(
                   credentialType: CredentialSubjectType.verifiableIdCard,
                   formatType: VCFormatType.jwtVcJson,
-                ),
-              );
-            }
-
-            /// age range
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayAgeRange) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.ageRange,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
-            /// livenessCard
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayHumanity) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.livenessCard,
-                  formatType: VCFormatType.ldpVc,
-                ),
-              );
-            }
-
-            if (formatsSupported.contains(VCFormatType.jwtVcJson) &&
-                discoverCardsOptions.displayHumanityJwt) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.livenessCard,
-                  formatType: VCFormatType.jwtVcJson,
-                ),
-              );
-            }
-
-            /// gender
-            if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                discoverCardsOptions.displayGender) {
-              allCategoryVC.add(
-                CredInfo(
-                  credentialType: CredentialSubjectType.gender,
-                  formatType: VCFormatType.ldpVc,
                 ),
               );
             }
@@ -1032,17 +906,7 @@ class CredentialsCubit extends Cubit<CredentialsState> {
           case CredentialCategory.educationCards:
             break;
           case CredentialCategory.financeCards:
-            if (Parameters.supportDefiCompliance) {
-              if (formatsSupported.contains(VCFormatType.ldpVc) &&
-                  discoverCardsOptions.displayDefi) {
-                allCategoryVC.add(
-                  CredInfo(
-                    credentialType: CredentialSubjectType.defiCompliance,
-                    formatType: VCFormatType.ldpVc,
-                  ),
-                );
-              }
-            }
+            break;
 
           case CredentialCategory.humanityProofCards:
             break;

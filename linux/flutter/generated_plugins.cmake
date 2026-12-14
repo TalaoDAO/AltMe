@@ -6,10 +6,10 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links_linux
   bluetooth_low_energy_linux
   devicelocale
-  file_saver
   file_selector_linux
   flutter_secure_storage_linux
   open_file_linux
+  file_saver
   url_launcher_linux
 )
 

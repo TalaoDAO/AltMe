@@ -2,7 +2,7 @@ import 'package:altme/app/shared/dio_client/dio_client.dart';
 import 'package:altme/app/shared/widget/base/background_card.dart';
 import 'package:altme/oidc4vp_transaction/domain/oidc4vp_transaction.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
 
 class SignaturePresentation extends StatelessWidget {

@@ -1,10 +1,9 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:altme/dashboard/drawer/profile/view/pick_profile_menu.dart';
 import 'package:altme/enterprise/cubit/enterprise_cubit.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DrawerPage extends StatelessWidget {
   const DrawerPage({super.key});
@@ -53,21 +52,6 @@ class DrawerView extends StatelessWidget {
                                 .updateTheConfiguration(
                                   context.read<ManageNetworkCubit>(),
                                 );
-                          },
-                        ),
-                        const SizedBox(height: Sizes.spaceSmall),
-                      ],
-                      if (profileModel
-                          .profileSetting
-                          .settingsMenu
-                          .displayProfile) ...[
-                        DrawerCategoryItem(
-                          title: l10n.walletProfiles,
-                          subTitle: l10n.walletProfilesDescription,
-                          onClick: () {
-                            Navigator.of(
-                              context,
-                            ).push<void>(PickProfileMenu.route());
                           },
                         ),
                         const SizedBox(height: Sizes.spaceSmall),

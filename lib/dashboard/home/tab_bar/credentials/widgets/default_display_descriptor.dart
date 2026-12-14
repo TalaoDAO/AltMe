@@ -1,12 +1,11 @@
-import 'dart:convert';
-
 import 'package:altme/app/app.dart';
+import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DefaultDisplayDescriptor extends StatelessWidget {
   const DefaultDisplayDescriptor({
@@ -17,6 +16,7 @@ class DefaultDisplayDescriptor extends StatelessWidget {
     required this.isDiscover,
     this.displyalDescription = true,
     this.showPortrait = false,
+    this.portraitTappable = false,
   });
 
   final CredentialModel credentialModel;
@@ -25,6 +25,9 @@ class DefaultDisplayDescriptor extends StatelessWidget {
   final bool displyalDescription;
   final bool isDiscover;
   final bool showPortrait;
+
+  /// Whether a tap on the portrait shows it full screen.
+  final bool portraitTappable;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +51,7 @@ class DefaultDisplayDescriptor extends StatelessWidget {
                   descriptionMaxLine: descriptionMaxLine,
                   displyalDescription: displyalDescription,
                   showPortrait: showPortrait,
+                  portraitTappable: portraitTappable,
                 ),
               ),
             ),
@@ -66,6 +70,7 @@ class DefaultDisplayDescriptor extends StatelessWidget {
                     descriptionMaxLine: descriptionMaxLine,
                     displyalDescription: displyalDescription,
                     showPortrait: showPortrait,
+                    portraitTappable: portraitTappable,
                   ),
                   if (isDiscover) Image.asset(ImageStrings.blankGetCard),
                 ],
@@ -81,6 +86,7 @@ class DefaultDisplayDescriptor extends StatelessWidget {
                 descriptionMaxLine: descriptionMaxLine,
                 displyalDescription: displyalDescription,
                 showPortrait: showPortrait,
+                portraitTappable: portraitTappable,
               ),
             ),
           );
@@ -95,6 +101,7 @@ class DefaultCardBody extends StatelessWidget {
     this.showBgDecoration = true,
     this.displyalDescription = true,
     this.showPortrait = false,
+    this.portraitTappable = false,
   });
 
   final CredentialModel credentialModel;
@@ -105,6 +112,9 @@ class DefaultCardBody extends StatelessWidget {
 
   /// Whether the credential's portrait is shown on the left of the card.
   final bool showPortrait;
+
+  /// Whether a tap on the portrait shows it full screen.
+  final bool portraitTappable;
 
   @override
   Widget build(BuildContext context) {
@@ -233,11 +243,15 @@ class DefaultCardBody extends StatelessWidget {
             child: FractionallySizedBox(
               widthFactor: 0.25,
               heightFactor: 0.44,
-              child: Image.memory(
+              child: _tappable(
+                context,
                 portraitImage,
-                fit: BoxFit.contain,
-                alignment: Alignment.centerLeft,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                Image.memory(
+                  portraitImage,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.centerLeft,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
@@ -304,13 +318,18 @@ class DefaultCardBody extends StatelessWidget {
       ],
     );
   }
+
+  Widget _tappable(BuildContext context, Uint8List bytes, Widget portrait) =>
+      portraitTappable
+      ? GestureDetector(
+          key: const Key('credential_portrait'),
+          onTap: () => Navigator.of(
+            context,
+          ).push<void>(PhotoViewer.route(imageProvider: MemoryImage(bytes))),
+          child: portrait,
+        )
+      : portrait;
 }
 
-Uint8List? _decodePortrait(String? portrait) {
-  if (portrait == null) return null;
-  try {
-    return base64Decode(portrait.split(',').last);
-  } on FormatException {
-    return null;
-  }
-}
+Uint8List? _decodePortrait(String? portrait) =>
+    portrait == null ? null : decodeImageData(portrait);

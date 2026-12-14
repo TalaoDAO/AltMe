@@ -29,6 +29,7 @@ class EnterpriseCubit extends Cubit<EnterpriseState> {
   final CredentialsCubit credentialsCubit;
   final AltmeChatSupportCubit altmeChatSupportCubit;
   final MatrixNotificationCubit matrixNotificationCubit;
+  final log = getLogger('EnterpriseCubit'); // TEMP debug logging
 
   Future<void> requestTheConfiguration({required Uri uri}) async {
     try {
@@ -74,7 +75,9 @@ class EnterpriseCubit extends Cubit<EnterpriseState> {
         SecureStorageKeys.enterpriseWalletProvider,
         url,
       );
-    } catch (e) {
+    } catch (e, s) {
+      // TEMP debug logging
+      log.e('requestTheConfiguration failed: $e', error: e, stackTrace: s);
       emitError(e);
     }
   }

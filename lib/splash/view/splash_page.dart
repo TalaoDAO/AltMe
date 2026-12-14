@@ -6,8 +6,8 @@ import 'package:altme/deep_link/deep_link.dart';
 import 'package:altme/enterprise/enterprise.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart' as secure_storage;
 
 class SplashPage extends StatelessWidget {
@@ -141,10 +141,13 @@ class _SplashViewState extends State<SplashView> {
         ProfileCubitListener,
         messageCubitListener,
       ],
+      // The splash draws from the first frame with the AltMe branding, then
+      // takes the branding of the loaded profile (an enterprise profile has
+      // its own). It ignores the later loading, error or addEuropeanProfile
+      // states: it is the screen behind the fingerprint prompt.
       child: BlocBuilder<ProfileCubit, ProfileState>(
+        buildWhen: (previous, current) => current.status == AppStatus.success,
         builder: (context, state) {
-          if (state.status != AppStatus.success) return Container();
-
           return BasePage(
             backgroundColor: Theme.of(context).colorScheme.surface,
             scrollView: false,

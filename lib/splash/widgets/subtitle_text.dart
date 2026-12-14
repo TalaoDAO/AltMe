@@ -2,7 +2,7 @@ import 'package:altme/app/shared/enum/enum.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SubTitle extends StatelessWidget {
   const SubTitle({super.key, required this.profileModel});

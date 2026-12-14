@@ -1,5 +1,5 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The label of one shared claim, with its value one tap away, as the
 /// presentation screens list what a verifier or reader asks for. [note], when
@@ -44,8 +44,9 @@ class FoldedClaim extends StatelessWidget {
   }
 }
 
-/// The radio mark under a credential's card when the user picks one of
-/// several credentials answering the same query.
+/// The mark of a credential the user picks among several answering the same
+/// request: the check box of the credential acceptance screen. Screen readers
+/// hear one choice of a group.
 class CredentialSelectionMark extends StatelessWidget {
   const CredentialSelectionMark({super.key, required this.selected});
 
@@ -56,17 +57,7 @@ class CredentialSelectionMark extends StatelessWidget {
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Icon(
-            selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            size: 25,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-      ),
+      child: SelectionCheckBox(checked: selected),
     );
   }
 }

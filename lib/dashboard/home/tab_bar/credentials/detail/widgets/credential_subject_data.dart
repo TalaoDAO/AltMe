@@ -5,9 +5,9 @@ import 'package:altme/app/shared/helper_functions/get_display.dart';
 import 'package:altme/app/shared/helper_functions/value_type_if_null.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:json_path/json_path.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CredentialSubjectData extends StatelessWidget {
   const CredentialSubjectData({
@@ -353,7 +353,10 @@ class IndentedCredentialFields extends StatelessWidget {
               title!,
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
+                // In a card of rows, labels are regular: a group heading too.
+                fontWeight: ClaimRowsScope.of(context)
+                    ? FontWeight.normal
+                    : FontWeight.bold,
               ),
             ),
           )

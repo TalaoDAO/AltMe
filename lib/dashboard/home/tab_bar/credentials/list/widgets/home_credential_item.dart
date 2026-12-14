@@ -1,7 +1,8 @@
+import 'package:altme/app/app.dart';
 import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
 
 class HomeCredentialItem extends StatelessWidget {
@@ -11,6 +12,21 @@ class HomeCredentialItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        _item(context),
+        // The bottom right corner is shared with the batch count, so the dot
+        // sits beside it for a batch.
+        Positioned(
+          right: credentialModel.batchId == null ? 8 : 40,
+          bottom: 8,
+          child: _ValidityBadge(credentialModel: credentialModel),
+        ),
+      ],
+    );
+  }
+
+  Widget _item(BuildContext context) {
     if (credentialModel.data['credentialSubject']?['chatSupport'] != null) {
       final cardChatSupportCubit = CardChatSupportCubit(
         secureStorageProvider: getSecureStorage,
@@ -52,5 +68,32 @@ class HomeCredentialItem extends StatelessWidget {
         },
       );
     }
+  }
+}
+
+/// Asks [CredentialValidityCubit] for the validity of [credentialModel] once
+/// shown, and shows it when known.
+class _ValidityBadge extends StatefulWidget {
+  const _ValidityBadge({required this.credentialModel});
+
+  final CredentialModel credentialModel;
+
+  @override
+  State<_ValidityBadge> createState() => _ValidityBadgeState();
+}
+
+class _ValidityBadgeState extends State<_ValidityBadge> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<CredentialValidityCubit>().check(widget.credentialModel);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = context.select<CredentialValidityCubit, CredentialStatus?>(
+      (cubit) => cubit.state[widget.credentialModel.id],
+    );
+    return CredentialValidityBadge(credentialStatus: status, small: true);
   }
 }

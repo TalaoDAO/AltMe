@@ -8,8 +8,8 @@ import 'package:altme/oidc4vp_transaction/presentation/widget/disclosure_detail.
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/selective_disclosure/helper_functions/selective_disclosure_display_map.dart';
 import 'package:altme/wallet/wallet.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AttestationList extends StatelessWidget {
   const AttestationList({super.key, required this.uri});

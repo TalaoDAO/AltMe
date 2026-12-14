@@ -6,10 +6,9 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
@@ -264,9 +263,7 @@ void main() {
       return MaterialApp(
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: MultiRepositoryProvider(
@@ -656,7 +653,7 @@ void main() {
       expect(find.byType(RequiredCredentialNotFound), findsOneWidget);
     });
 
-    testWithDevices('button shows Skip and is enabled for optional descriptor', (
+    testWithDevices('shows an enabled Skip button for an optional descriptor', (
       tester,
       device,
     ) async {

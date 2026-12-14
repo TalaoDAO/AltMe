@@ -5,7 +5,6 @@ import 'package:altme/activity_log/activity_log.dart';
 import 'package:altme/app/app.dart';
 import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
-import 'package:altme/dashboard/qr_code/qr_code.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
 import 'package:did_kit/did_kit.dart';
@@ -81,10 +80,12 @@ final _uri = Uri.parse('openid4vp://authorize').replace(
             'crv': 'P-256',
             'kid': 'enc-1',
             'x': _b64(
-              '3af62403773b41333de41615255bc71c9b77bec1b470b2be7b02c78b5fa4a6c1',
+              '3af62403773b41333de41615255bc71c'
+              '9b77bec1b470b2be7b02c78b5fa4a6c1',
             ),
             'y': _b64(
-              'a14777590b296e43644fc54ee750a46e1b88fb9817c2030d0d1a861b66a7b40b',
+              'a14777590b296e43644fc54ee750a46e'
+              '1b88fb9817c2030d0d1a861b66a7b40b',
             ),
           },
         ],

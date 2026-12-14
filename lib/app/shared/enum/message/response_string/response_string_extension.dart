@@ -503,6 +503,9 @@ extension ResponseStringX on ResponseString {
       case ResponseString.RESPONSE_STRING_theWalletIsSuspended:
         return globalMessage.RESPONSE_STRING_theWalletIsSuspended;
 
+      case ResponseString.RESPONSE_STRING_walletAttestationUnavailable:
+        return globalMessage.RESPONSE_STRING_walletAttestationUnavailable;
+
       case ResponseString.RESPONSE_STRING_couldNotFindTheAccountWithThisAddress:
         // ignore: lines_longer_than_80_chars
         final message =

@@ -1,7 +1,7 @@
 import 'package:altme/ai/widget/ai_request_analysis_button.dart';
 import 'package:altme/app/app.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeveloperModeDialog extends StatelessWidget {
   const DeveloperModeDialog({

@@ -4,7 +4,7 @@ import 'package:altme/app/shared/widget/widget.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChooseAddAccountMethodPage extends StatelessWidget {
   const ChooseAddAccountMethodPage({super.key});

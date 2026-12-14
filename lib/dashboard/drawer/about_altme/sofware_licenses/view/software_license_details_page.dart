@@ -1,7 +1,7 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SoftwareLicenseDetailsPage extends StatelessWidget {
   const SoftwareLicenseDetailsPage({super.key, required this.licenseModel});

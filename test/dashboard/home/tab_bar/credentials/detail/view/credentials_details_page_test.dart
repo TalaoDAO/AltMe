@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/enum/type/language_type.dart';
+import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
@@ -10,10 +11,9 @@ import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:altme/theme/app_theme/app_theme.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockCredentialDetailsCubit extends MockCubit<CredentialDetailsState>
@@ -116,11 +116,11 @@ void main() {
   });
 
   group('portrait of a dc+sd-jwt credential', () {
-    test('is the top level portrait claim, from its disclosure', () {
+    test('is the top level picture claim, from its disclosure', () {
       final portrait = SelectiveDisclosure(pid).portrait;
 
       expect(portrait, isNotNull);
-      expect(portrait!.key, 'portrait');
+      expect(portrait!.key, 'picture');
       expect(portrait.parentKeyId, isNull);
       expect(portrait.data, startsWith('data:image/'));
     });
@@ -131,10 +131,10 @@ void main() {
         hiddenClaim: hiddenClaim,
       ).values.map((claim) => (claim as Map<String, dynamic>)['mapKey']);
 
-      expect(mapKeys(), contains('portrait'));
+      expect(mapKeys(), contains('picture'));
 
       final hidden = mapKeys(hiddenClaim: SelectiveDisclosure(pid).portrait);
-      expect(hidden, isNot(contains('portrait')));
+      expect(hidden, isNot(contains('picture')));
       expect(hidden, contains('family_name'));
       expect(hidden.length, mapKeys().length - 1);
     });
@@ -203,9 +203,7 @@ void main() {
             theme: AppTheme.seedThemeData(Brightness.dark, null),
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             supportedLocales: AppLocalizations.supportedLocales,
             home: CredentialsDetailsView(
@@ -244,7 +242,7 @@ void main() {
       await pumpDetails(tester, mdl);
 
       expectPortraitOnCardOnly();
-      // Each claim is one SelectableText: title and value.
+      // Each claim is a row: its label, then its value.
       expect(find.textContaining('Family Name'), findsOneWidget);
       expect(find.textContaining('Portrait Capture Date'), findsOneWidget);
       expect(
@@ -270,6 +268,59 @@ void main() {
         find.byType(CredentialsDetailsView),
         matchesGoldenFile('goldens/pid_sd_jwt_with_portrait_details.png'),
       );
+    });
+
+    testWidgets('lists the data as rows of a card: label at the start, '
+        'value in bold at the end', (tester) async {
+      await pumpDetails(tester, pid);
+
+      final card = find.byType(ClaimRowsCard);
+      expect(card, findsOneWidget);
+      final label = find.descendant(
+        of: card,
+        matching: find.text('Family Name'),
+      );
+      final value = find.descendant(
+        of: card,
+        matching: find.text('Papadopoulos'),
+      );
+      expect(label, findsOneWidget);
+      expect(value, findsOneWidget);
+      expect(
+        tester.getCenter(value).dx,
+        greaterThan(tester.getCenter(label).dx),
+      );
+      // find.text finds the EditableText inside the SelectableText.
+      expect(
+        tester.widget<EditableText>(value).style.fontWeight,
+        FontWeight.w700,
+      );
+      // A group whose entry has no label of its own is one row.
+      expect(find.text('Place of Birth'), findsOneWidget);
+      // The address holds the same locality, also on one row.
+      final locality = find.text('Amarousio Attikis');
+      final localityRows = [
+        for (var i = 0; i < locality.evaluate().length; i++)
+          tester.getCenter(locality.at(i)).dy,
+      ];
+      for (final label in ['Place of Birth', 'Address']) {
+        expect(
+          localityRows,
+          anyElement(closeTo(tester.getCenter(find.text(label)).dy, 1)),
+        );
+      }
+    });
+
+    testWidgets('shows the portrait full screen on tap', (tester) async {
+      await pumpDetails(tester, mdl);
+
+      // The viewer's loading indicator spins until the image decodes, so
+      // pump through the route transition rather than settling.
+      await tester.tap(find.byKey(const Key('credential_portrait')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(PhotoViewer), findsOneWidget);
     });
   });
 }

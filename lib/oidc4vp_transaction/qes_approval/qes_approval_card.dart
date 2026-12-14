@@ -1,7 +1,7 @@
 import 'package:altme/app/shared/widget/base/background_card.dart';
 import 'package:altme/app/shared/widget/base/credential_field.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 /// What a QES approval request asks the user to approve: the documents a

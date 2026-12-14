@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/profile/models/display_external_issuer.dart';
-import 'package:altme/dashboard/profile/models/models.dart';
 import 'package:altme/dashboard/profile/profile_provider/get_profile_from_provider.dart';
 import 'package:altme/dashboard/profile/profile_provider/get_wallet_attestation_data.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
@@ -39,8 +38,11 @@ class ProfileCubit extends Cubit<ProfileState> {
     this.walletAttestationProvider,
     this.credentialKeySigner,
     this.platformKeys = const PlatformP256Keys(),
+    HighAssuranceConfigurationLoader? highAssuranceConfigurationLoader,
   }) : super(ProfileState(model: ProfileModel.empty())) {
-    load();
+    _loadHighAssuranceConfiguration =
+        highAssuranceConfigurationLoader ?? _fetchHighAssuranceConfiguration;
+    _loading = load();
   }
 
   final SecureStorageProvider secureStorageProvider;
@@ -87,6 +89,20 @@ class ProfileCubit extends Cubit<ProfileState> {
           payload: payload,
         )
       : credentialKeySigner?.call(keyId);
+
+  /// Fetches a fresh Wallet Instance Attestation, then the High Assurance
+  /// configuration it unlocks (see [refreshHighAssuranceProfile]).
+  late final HighAssuranceConfigurationLoader _loadHighAssuranceConfiguration;
+
+  /// The refresh under way, shared by every caller until it ends.
+  Future<bool>? _highAssuranceRefresh;
+
+  /// The load of the stored profile started with the cubit.
+  late final Future<void> _loading;
+
+  /// Whether [load] read the stored profile: until then the model is a
+  /// placeholder.
+  bool _profileLoaded = false;
 
   Timer? _timer;
 
@@ -181,9 +197,6 @@ class ProfileCubit extends Cubit<ProfileState> {
 
       final enterpriseProfileSettingJsonString = await secureStorageProvider
           .get(SecureStorageKeys.enterpriseProfileSetting);
-
-      final europeanWalletProfileSettingJsonString = await secureStorageProvider
-          .get(SecureStorageKeys.europeanWalletProfileSetting);
 
       if (enterpriseProfileSettingJsonString != null) {
         final ProfileSetting enterpriseProfileSetting = ProfileSetting.fromJson(
@@ -285,15 +298,7 @@ class ProfileCubit extends Cubit<ProfileState> {
             enterpriseWalletName: profileSetting.generalOptions.profileName,
           );
         case ProfileType.EUDIW:
-          if (europeanWalletProfileSettingJsonString != null) {
-            final customProfileSettingMap =
-                jsonDecode(europeanWalletProfileSettingJsonString)
-                    as Map<String, dynamic>;
-
-            profileSetting = ProfileSetting.fromJson(customProfileSettingMap);
-          } else {
-            throw Exception('Failed to load European wallet profile setting');
-          }
+          profileSetting = await _storedHighAssuranceSetting();
 
           profileModel = ProfileModel(
             walletProtectionType: walletProtectionType,
@@ -308,22 +313,23 @@ class ProfileCubit extends Cubit<ProfileState> {
       if (profileModel.profileSetting.walletSecurityOptions.trustedList) {
         final trustedListUrl =
             profileModel.profileSetting.walletSecurityOptions.trustedListUrl;
-        final today = DateTime.now();
-        final needsUpdate =
-            profileModel.trustedList == null ||
-            profileModel.trustedList!.uploadDateTime == null ||
-            profileModel.trustedList!.uploadDateTime!.year != today.year ||
-            profileModel.trustedList!.uploadDateTime!.month != today.month ||
-            profileModel.trustedList!.uploadDateTime!.day != today.day;
+        final heldList = profileModel.trustedList;
+        final needsUpdate = heldList == null || !_downloadedToday(heldList);
         if (trustedListUrl != null &&
             trustedListUrl.isNotEmpty &&
             needsUpdate) {
-          profileModel = await addTrustedList(trustedListUrl, profileModel);
+          // Offline, the wallet opens with the list it already has.
+          try {
+            profileModel = await addTrustedList(trustedListUrl, profileModel);
+          } catch (e, s) {
+            log.e('trusted list not updated', error: e, stackTrace: s);
+          }
         }
       }
       profileModel = profileModel.copyWith(oidc4VCIStack: oidc4VCIStack);
 
       await update(profileModel);
+      _profileLoaded = true;
     } catch (e, s) {
       log.e('something went wrong', error: e, stackTrace: s);
       emit(
@@ -758,21 +764,155 @@ class ProfileCubit extends Cubit<ProfileState> {
           status: status,
         );
       case ProfileType.EUDIW:
-        final profileSetting = await _setupWalletProfile(
-          email: 'eudiw|guest@eudiw.local',
-          password: 'guest-password',
-          storageKey: SecureStorageKeys.europeanWalletProfileSetting,
-          loggerTag: 'loadEuropeanWallet',
-        );
+        // Works offline: the wallet provider's configuration comes with
+        // [refreshHighAssuranceProfile].
         await update(
           state.model.copyWith(
             profileType: profileType,
-            profileSetting: profileSetting,
+            profileSetting: await _storedHighAssuranceSetting(),
           ),
           status: status,
         );
-        emit(state.copyWith(status: AppStatus.addEuropeanProfile));
+        // In the background: switching profile must not wait on the network.
+        // A list held from another profile is not the High Assurance one.
+        unawaited(
+          _loadHighAssuranceTrustedList(
+            force: previousProfileType != ProfileType.EUDIW,
+          ),
+        );
     }
+  }
+
+  /// The High Assurance configuration last received from the wallet provider,
+  /// or the hard-coded one when none was received yet.
+  Future<ProfileSetting> _storedHighAssuranceSetting() async {
+    final stored = await secureStorageProvider.get(
+      SecureStorageKeys.europeanWalletProfileSetting,
+    );
+    if (stored == null) return ProfileSetting.highAssurance();
+    return ProfileSetting.fromJson(jsonDecode(stored) as Map<String, dynamic>);
+  }
+
+  /// Puts the wallet on the High Assurance profile, then refreshes that
+  /// profile's configuration from the wallet provider without waiting for it.
+  /// Called at each cold start (#3605).
+  ///
+  /// Every wallet but an enterprise one runs on High Assurance: a wallet still
+  /// on another profile (Default, DIIP, Custom: installed before High
+  /// Assurance became the default) is moved to it. An enterprise wallet keeps
+  /// the configuration its organisation gave it. Nothing is decided before the
+  /// stored profile is loaded: the placeholder model would move an enterprise
+  /// wallet too.
+  Future<void> ensureHighAssuranceProfile() async {
+    await _loading;
+    if (!_profileLoaded || isClosed) return;
+    final profileType = state.model.profileType;
+    if (profileType == ProfileType.enterprise) return;
+    if (profileType != ProfileType.EUDIW) {
+      await setProfile(ProfileType.EUDIW);
+    }
+    unawaited(refreshHighAssuranceProfile());
+  }
+
+  /// Asks the wallet provider for a Wallet Instance Attestation, then for the
+  /// High Assurance configuration (the provider serves it only against a
+  /// fresh attestation).
+  ///
+  /// On success the configuration is stored, applied when the wallet is on
+  /// the High Assurance profile and differs from the one in use, and the
+  /// wallet credential is added. On failure the current configuration stays;
+  /// unless [reportFailure] is false, an error is emitted when the wallet has
+  /// no attestation at all.
+  ///
+  /// Overlapping calls share one attempt. Returns whether it succeeded.
+  Future<bool> refreshHighAssuranceProfile({bool reportFailure = true}) {
+    final refresh = _highAssuranceRefresh ??= _refreshHighAssuranceProfile()
+        .whenComplete(() => _highAssuranceRefresh = null);
+    if (!reportFailure) return refresh;
+    return refresh.then((succeeded) async {
+      if (!succeeded &&
+          !isClosed &&
+          await secureStorageProvider.get(
+                SecureStorageKeys.walletAttestationData,
+              ) ==
+              null) {
+        emit(
+          state.error(
+            messageHandler: ResponseMessage(
+              message:
+                  ResponseString.RESPONSE_STRING_walletAttestationUnavailable,
+            ),
+          ),
+        );
+      }
+      return succeeded;
+    });
+  }
+
+  Future<bool> _refreshHighAssuranceProfile() async {
+    late ProfileSetting profileSetting;
+    try {
+      profileSetting = ProfileSetting.fromJson(
+        await _loadHighAssuranceConfiguration(),
+      );
+      await secureStorageProvider.set(
+        SecureStorageKeys.europeanWalletProfileSetting,
+        jsonEncode(profileSetting.toJson()),
+      );
+    } catch (e, s) {
+      getLogger(
+        'ProfileCubit - refreshHighAssuranceProfile',
+      ).e('High Assurance configuration not received', error: e, stackTrace: s);
+      return false;
+    }
+    if (isClosed) return true;
+    if (state.model.profileType == ProfileType.EUDIW) {
+      final previousTrustedListUrl =
+          state.model.profileSetting.walletSecurityOptions.trustedListUrl;
+      if (profileSetting != state.model.profileSetting) {
+        await update(state.model.copyWith(profileSetting: profileSetting));
+      }
+      await _loadHighAssuranceTrustedList(
+        force:
+            profileSetting.walletSecurityOptions.trustedListUrl !=
+            previousTrustedListUrl,
+      );
+      emit(state.copyWith(status: AppStatus.addEuropeanProfile));
+    }
+    return true;
+  }
+
+  /// Downloads the trusted list the High Assurance configuration names, when
+  /// it asks for one (#3607): the mdoc reader checks the issuer's root
+  /// certificate against it, and the OIDC4VP flow the verifier.
+  ///
+  /// Unless [force]d, a list downloaded today is kept. Offline, the wallet
+  /// keeps the list it has. The list is stored only if the wallet is still on
+  /// the High Assurance profile once it arrives.
+  Future<void> _loadHighAssuranceTrustedList({required bool force}) async {
+    final options = state.model.profileSetting.walletSecurityOptions;
+    final url = options.trustedListUrl;
+    if (!options.trustedList || url == null || url.isEmpty) return;
+    final held = state.model.trustedList;
+    if (!force && held != null && _downloadedToday(held)) return;
+    try {
+      final downloaded = (await addTrustedList(url, state.model)).trustedList;
+      if (isClosed || state.model.profileType != ProfileType.EUDIW) return;
+      await update(state.model.copyWith(trustedList: downloaded));
+    } catch (e, s) {
+      getLogger(
+        'ProfileCubit - trusted list',
+      ).e('High Assurance trusted list not updated', error: e, stackTrace: s);
+    }
+  }
+
+  bool _downloadedToday(TrustedList trustedList) {
+    final uploaded = trustedList.uploadDateTime;
+    final today = DateTime.now();
+    return uploaded != null &&
+        uploaded.year == today.year &&
+        uploaded.month == today.month &&
+        uploaded.day == today.day;
   }
 
   Future<void> resetProfile() async {
@@ -824,54 +964,32 @@ class ProfileCubit extends Cubit<ProfileState> {
     return completedFuture;
   }
 
-  /// Helper method to setup wallet profile configuration
-  Future<ProfileSetting> _setupWalletProfile({
-    required String email,
-    required String password,
-    required String storageKey,
-    required String loggerTag,
-  }) async {
-    late ProfileSetting profileSetting;
-    try {
-      const url = 'https://wallet-provider.com';
-      final walletAttestationData = await getWalletAttestationData(
-        url: url,
-        secureStorageProvider: secureStorageProvider,
-        profileModel: state.model,
-        client: DioClient(
-          secureStorageProvider: secureStorageProvider,
-          dio: Dio(),
-        ),
-        jwtDecode: JWTDecode(),
-      );
-
-      final profileSettingJson = await getProfileFromProvider(
-        email: email,
-        password: password,
-        jwtVc: walletAttestationData,
-        url: url,
-        client: DioClient(
-          secureStorageProvider: secureStorageProvider,
-          dio: Dio(),
-        ),
-      );
-      profileSetting = ProfileSetting.fromJson(
-        json.decode(profileSettingJson) as Map<String, dynamic>,
-      );
-      profileSetting = profileSetting.copyWith(
-        settingsMenu: profileSetting.settingsMenu.copyWith(
-          displayProfile: true,
-        ),
-      );
-      await secureStorageProvider.set(
-        storageKey,
-        jsonEncode(profileSetting.toJson()),
-      );
-    } catch (e, s) {
-      final log = getLogger('ProfileCubit - $loggerTag');
-      log.e('Failed to load $loggerTag configuration', error: e, stackTrace: s);
-      throw Exception('Failed to load $loggerTag configuration');
-    }
-    return profileSetting;
+  /// Fetches a Wallet Instance Attestation from the wallet provider (stored
+  /// on the way), then the High Assurance configuration it unlocks.
+  Future<Map<String, dynamic>> _fetchHighAssuranceConfiguration() async {
+    const url = 'https://wallet-provider.com';
+    final client = DioClient(
+      secureStorageProvider: secureStorageProvider,
+      dio: Dio(),
+    );
+    final walletAttestationData = await getWalletAttestationData(
+      url: url,
+      secureStorageProvider: secureStorageProvider,
+      profileModel: state.model,
+      client: client,
+      jwtDecode: JWTDecode(),
+    );
+    final profileSettingJson = await getProfileFromProvider(
+      email: 'eudiw|guest@eudiw.local',
+      password: 'guest-password',
+      jwtVc: walletAttestationData,
+      url: url,
+      client: client,
+    );
+    return json.decode(profileSettingJson) as Map<String, dynamic>;
   }
 }
+
+/// Fetches the High Assurance configuration from the wallet provider.
+typedef HighAssuranceConfigurationLoader =
+    Future<Map<String, dynamic>> Function();

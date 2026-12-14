@@ -1,5 +1,5 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows whether an issuer/verifier could be verified, per the active
 /// profile's trust mechanism. Always rendered - warns but never blocks.
@@ -52,6 +52,34 @@ class TrustBadge extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The mark beside an entity's name: a shield when [isTrusted], a warning
+/// otherwise. Its words are for screen readers: the mark itself carries no
+/// text.
+class TrustedMark extends StatelessWidget {
+  const TrustedMark({super.key, required this.label, this.isTrusted = true});
+
+  final String label;
+  final bool isTrusted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 24,
+        height: 24,
+        child: Icon(
+          isTrusted ? Icons.verified_user : Icons.warning_rounded,
+          size: 16,
+          color: isTrusted ? colorScheme.primary : colorScheme.error,
+        ),
+      ),
     );
   }
 }

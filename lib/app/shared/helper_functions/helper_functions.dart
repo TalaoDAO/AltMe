@@ -23,6 +23,7 @@ import 'package:tezart/tezart.dart';
 import 'package:uuid/uuid.dart';
 import 'package:x509_plus/x509.dart' as x509;
 
+export 'image_data.dart';
 export 'is_connected_to_internet.dart';
 export 'test_platform.dart';
 export 'x509_subject_fields.dart';
@@ -1528,8 +1529,9 @@ Future<String> fetchAttestationChallenge({
 // oAuthClientAttestation,
 // oAuthClientAttestationPop
 ///
-/// [clientAuthentication] is the one `ProfilePolicyContext.clientAuthentication`
-/// decides for the flow; the profile's own setting is not read here.
+/// [clientAuthentication] is the one
+/// `ProfilePolicyContext.clientAuthentication` decides for the flow; the
+/// profile's own setting is not read here.
 ///
 /// [attestationProvider] supplies the client attestation pair. It defaults to
 /// the wallet-wide provider on [profileCubit], then to
@@ -1611,6 +1613,11 @@ Future<(String?, String?, String?, String?, String?)> getClientDetails({
             // Protocol §3), whichever profile it was configured for.
             : StoredWalletAttestationProvider(
                 secureStorageProvider: profileCubit.secureStorageProvider,
+                // The error is the one thrown when the attestation is still
+                // missing.
+                acquire: () => profileCubit.refreshHighAssuranceProfile(
+                  reportFailure: false,
+                ),
               ));
 
     /// The attestation pair, fetched at most once however many of the branches
@@ -2211,10 +2218,11 @@ Future<Map<String, dynamic>?> checkX509({
       );
     }
 
+    // By OID, not by name: x509_plus's ObjectIdentifier.name throws on the
+    // extensions it has no name for.
+    const subjectAltName = x509.ObjectIdentifier([2, 5, 29, 17]);
     final extension = extensions
-        .where(
-          (x509.Extension element) => element.extnId.name == 'subjectAltName',
-        )
+        .where((x509.Extension element) => element.extnId == subjectAltName)
         .firstOrNull;
 
     if (extension == null) {

@@ -3,8 +3,8 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/cubit/custom_reader_requests_cubit.dart';
 import 'package:altme/mdoc_proximity/cubit/reader_request_editor_cubit.dart';
 import 'package:altme/mdoc_proximity/helpers/reader_document_presets.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// Asks whether to delete [request] and, when the user agrees, deletes it.

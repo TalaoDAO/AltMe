@@ -1,5 +1,5 @@
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 /// How the wallet handles one `transaction_data` type in an OpenID4VP 1.0

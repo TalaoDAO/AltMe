@@ -4,3 +4,4 @@ output-localization-file: app_localizations.dart
 nullable-getter: false
 untranslated-messages-file: lib/l10n/untranslated.json
 preferred-supported-locales: en
+header: "// ignore_for_file: deprecated_member_use"

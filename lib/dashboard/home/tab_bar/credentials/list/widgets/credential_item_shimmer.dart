@@ -1,5 +1,5 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CredentialItemShimmer extends StatelessWidget {
   const CredentialItemShimmer({super.key});

@@ -10,8 +10,8 @@ import 'package:altme/wallet/wallet.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:secure_storage/secure_storage.dart';
@@ -102,6 +102,9 @@ void main() {
     altmeChatSupportCubit = MockAltmeChatSupportCubit();
     matrixNotificationCubit = MockMatrixNotificationCubit();
     profileCubit = MockProfileCubit();
+    when(
+      () => profileCubit.ensureHighAssuranceProfile(),
+    ).thenAnswer((_) async {});
     qrCodeScanCubit = MockQRCodeScanCubit();
     when(
       () => mockSecureStorage.get(SecureStorageKeys.version),
@@ -223,6 +226,8 @@ void main() {
             }
           });
           expect(splashCubit.state.status, SplashStatus.routeToPassCode);
+          // #3605: every start puts the wallet on High Assurance.
+          verify(() => profileCubit.ensureHighAssuranceProfile()).called(1);
         });
       });
 
@@ -256,6 +261,7 @@ void main() {
             async.flushMicrotasks();
           });
           expect(splashCubit.state.status, SplashStatus.routeToOnboarding);
+          verifyNever(() => profileCubit.ensureHighAssuranceProfile());
         });
         test('when ssiKey is null', () async {
           when(
@@ -289,6 +295,7 @@ void main() {
             async.flushMicrotasks();
           });
           expect(splashCubit.state.status, SplashStatus.routeToOnboarding);
+          verifyNever(() => profileCubit.ensureHighAssuranceProfile());
         });
       });
     });

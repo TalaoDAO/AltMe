@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
 import 'package:altme/l10n/l10n.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 part 'response_string_extension.dart';
 
@@ -157,6 +157,7 @@ enum ResponseString {
   RESPONSE_STRING_invalidStatus,
   RESPONSE_STRING_statusListInvalidSignature,
   RESPONSE_STRING_theWalletIsSuspended,
+  RESPONSE_STRING_walletAttestationUnavailable,
   RESPONSE_STRING_couldNotFindTheAccountWithThisAddress,
   RESPONSE_STRING_invalidClientErrorDescription,
   RESPONSE_STRING_vpFormatsNotSupportedErrorDescription,

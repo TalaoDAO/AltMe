@@ -4,8 +4,8 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/cubit/custom_reader_requests_cubit.dart';
 import 'package:altme/mdoc_proximity/view/mdoc_reader_page.dart';
 import 'package:altme/mdoc_proximity/view/mdoc_reader_request_editor_page.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// What the wallet, as a reader, can ask a holder for: the profile's requests,
@@ -44,7 +44,7 @@ class MdocReaderRequestsView extends StatelessWidget {
     }
     await Navigator.of(
       context,
-    ).push(MdocReaderPage.route(qrUri: qrUri, query: request.query));
+    ).push(MdocReaderPage.route(qrUri: qrUri, request: request));
   }
 
   @override
@@ -63,7 +63,6 @@ class MdocReaderRequestsView extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.badge_outlined),
               title: Text(request.name),
-              subtitle: Text(request.docTypes.join(', ')),
               trailing: const Icon(Icons.qr_code_scanner),
               onTap: () => _read(context, request),
             ),
@@ -79,8 +78,7 @@ class MdocReaderRequestsView extends StatelessWidget {
               leading: const Icon(Icons.badge_outlined),
               title: Text(request.name),
               subtitle: Text(
-                '${request.docTypes.join(', ')} · '
-                '${l10n.mdocReaderRequestClaimCount(_claimCount(request))}',
+                l10n.mdocReaderRequestClaimCount(_claimCount(request)),
               ),
               trailing: PopupMenuButton<_RequestAction>(
                 onSelected: (action) => switch (action) {

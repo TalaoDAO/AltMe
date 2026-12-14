@@ -4,8 +4,8 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/oidc4vc/helper_function/resolve_verifier_display.dart';
 import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
 import 'package:altme/oidc4vc/widget/verifier_connect_dialog.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trusted_list/trusted_list.dart';
 
 class Oidc4VpPrompt {
@@ -18,6 +18,7 @@ class Oidc4VpPrompt {
     required this.client,
     required this.showPrompt,
     this.jwtHeader,
+    this.clientMetadata,
     this.purpose,
   });
 
@@ -29,6 +30,7 @@ class Oidc4VpPrompt {
   final DioClient client;
   final bool showPrompt;
   final Map<String, dynamic>? jwtHeader;
+  final Map<String, dynamic>? clientMetadata;
   final String? purpose;
 
   VerifierTrustInfo? _verifierTrustInfo;
@@ -47,6 +49,7 @@ class Oidc4VpPrompt {
         jwtHeader: jwtHeader,
         trustedEntity: trustedEntity,
         fallbackHost: fallbackHost,
+        clientMetadata: clientMetadata,
       );
 
       final isTrusted = trustedListEnabled && trustedEntity != null;
@@ -55,6 +58,8 @@ class Oidc4VpPrompt {
         name: verifierDisplay.name,
         isTrusted: isTrusted,
         purpose: purpose,
+        logoUri: verifierDisplay.logoUri,
+        trustedListEnabled: trustedListEnabled,
       );
 
       promptResult = await VerifierConnectDialog.show(

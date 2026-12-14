@@ -1,6 +1,6 @@
 import 'package:altme/app/app.dart';
-import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MarkdownBody extends StatelessWidget {
   const MarkdownBody({
@@ -20,9 +20,9 @@ class MarkdownBody extends StatelessWidget {
       onLinkTap: (url, title) {
         LaunchUrl.launch(url);
       },
-      linkBuilder: (context, label, path, style) {
-        return Text.rich(label, style: style.copyWith(color: Colors.blue));
-      },
+      styleSheet: const GptMarkdownStyleSheet(
+        link: LinkStyle(color: Colors.blue),
+      ),
       data,
       style: const TextStyle(),
     );
