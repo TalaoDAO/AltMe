@@ -65,9 +65,9 @@ class SplashCubit extends Cubit<SplashState> {
         if (hasWallet) {
           await homeCubit.emitHasWallet();
 
-          if (profileCubit.state.model.profileType == ProfileType.EUDIW) {
-            unawaited(profileCubit.refreshHighAssuranceProfile());
-          }
+          // Every wallet but an enterprise one runs on High Assurance, its
+          // configuration reloaded at each start (#3605).
+          await profileCubit.ensureHighAssuranceProfile();
 
           final helpCenterOptions =
               profileCubit.state.model.profileSetting.helpCenterOptions;

@@ -42,7 +42,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   }) : super(ProfileState(model: ProfileModel.empty())) {
     _loadHighAssuranceConfiguration =
         highAssuranceConfigurationLoader ?? _fetchHighAssuranceConfiguration;
-    load();
+    _loading = load();
   }
 
   final SecureStorageProvider secureStorageProvider;
@@ -96,6 +96,13 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   /// The refresh under way, shared by every caller until it ends.
   Future<bool>? _highAssuranceRefresh;
+
+  /// The load of the stored profile started with the cubit.
+  late final Future<void> _loading;
+
+  /// Whether [load] read the stored profile: until then the model is a
+  /// placeholder.
+  bool _profileLoaded = false;
 
   Timer? _timer;
 
@@ -327,6 +334,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       profileModel = profileModel.copyWith(oidc4VCIStack: oidc4VCIStack);
 
       await update(profileModel);
+      _profileLoaded = true;
     } catch (e, s) {
       log.e('something went wrong', error: e, stackTrace: s);
       emit(
@@ -781,6 +789,27 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
     if (stored == null) return ProfileSetting.highAssurance();
     return ProfileSetting.fromJson(jsonDecode(stored) as Map<String, dynamic>);
+  }
+
+  /// Puts the wallet on the High Assurance profile, then refreshes that
+  /// profile's configuration from the wallet provider without waiting for it.
+  /// Called at each cold start (#3605).
+  ///
+  /// Every wallet but an enterprise one runs on High Assurance: a wallet still
+  /// on another profile (Default, DIIP, Custom: installed before High
+  /// Assurance became the default) is moved to it. An enterprise wallet keeps
+  /// the configuration its organisation gave it. Nothing is decided before the
+  /// stored profile is loaded: the placeholder model would move an enterprise
+  /// wallet too.
+  Future<void> ensureHighAssuranceProfile() async {
+    await _loading;
+    if (!_profileLoaded || isClosed) return;
+    final profileType = state.model.profileType;
+    if (profileType == ProfileType.enterprise) return;
+    if (profileType != ProfileType.EUDIW) {
+      await setProfile(ProfileType.EUDIW);
+    }
+    unawaited(refreshHighAssuranceProfile());
   }
 
   /// Asks the wallet provider for a Wallet Instance Attestation, then for the

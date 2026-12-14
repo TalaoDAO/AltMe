@@ -108,6 +108,9 @@ void main() {
     altmeChatSupportCubit = MockAltmeChatSupportCubit();
     matrixNotificationCubit = MockMatrixNotificationCubit();
     profileCubit = MockProfileCubit();
+    when(
+      () => profileCubit.ensureHighAssuranceProfile(),
+    ).thenAnswer((_) async {});
     qrCodeScanCubit = MockQRCodeScanCubit();
     walletConnectCubit = MockWalletConnectCubit();
     when(
@@ -233,6 +236,8 @@ void main() {
             }
           });
           expect(splashCubit.state.status, SplashStatus.routeToPassCode);
+          // #3605: every start puts the wallet on High Assurance.
+          verify(() => profileCubit.ensureHighAssuranceProfile()).called(1);
         });
       });
 
@@ -267,6 +272,7 @@ void main() {
             async.flushMicrotasks();
           });
           expect(splashCubit.state.status, SplashStatus.routeToOnboarding);
+          verifyNever(() => profileCubit.ensureHighAssuranceProfile());
         });
         test('when ssiKey is null', () async {
           when(
@@ -301,6 +307,7 @@ void main() {
             async.flushMicrotasks();
           });
           expect(splashCubit.state.status, SplashStatus.routeToOnboarding);
+          verifyNever(() => profileCubit.ensureHighAssuranceProfile());
         });
       });
     });

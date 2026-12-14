@@ -217,4 +217,84 @@ void main() {
       await cubit.close();
     });
   });
+
+  group('ProfileCubit.ensureHighAssuranceProfile (#3605)', () {
+    late int calls;
+
+    ProfileCubit buildCounting() => build(
+      loader: () async {
+        calls++;
+        return served();
+      },
+    );
+
+    setUp(() {
+      calls = 0;
+      stored[SecureStorageKeys.ssiKey] = 'key';
+    });
+
+    test('moves a wallet on another profile to High Assurance and refreshes '
+        'its configuration', () async {
+      stored[SecureStorageKeys.profileType] = ProfileType.custom.toString();
+      final cubit = buildCounting();
+
+      await cubit.ensureHighAssuranceProfile();
+      await pumpEventQueue();
+
+      expect(cubit.state.model.profileType, ProfileType.EUDIW);
+      expect(stored[SecureStorageKeys.profileType], 'ProfileType.EUDIW');
+      expect(calls, 1);
+      expect(
+        cubit.state.model.profileSetting.generalOptions.profileVersion,
+        '32',
+      );
+      await cubit.close();
+    });
+
+    test('refreshes the configuration of a High Assurance wallet', () async {
+      stored[SecureStorageKeys.profileType] = ProfileType.EUDIW.toString();
+      final cubit = buildCounting();
+
+      await cubit.ensureHighAssuranceProfile();
+      await pumpEventQueue();
+
+      expect(cubit.state.model.profileType, ProfileType.EUDIW);
+      expect(calls, 1);
+      await cubit.close();
+    });
+
+    test('keeps an enterprise wallet on its profile, unrefreshed', () async {
+      stored
+        ..[SecureStorageKeys.profileType] = ProfileType.enterprise.toString()
+        ..[SecureStorageKeys.enterpriseProfileSetting] = jsonEncode(
+          ProfileSetting.initial().toJson(),
+        );
+      final cubit = buildCounting();
+
+      await cubit.ensureHighAssuranceProfile();
+      await pumpEventQueue();
+
+      expect(cubit.state.model.profileType, ProfileType.enterprise);
+      expect(calls, 0);
+      await cubit.close();
+    });
+
+    test(
+      'decides nothing when the stored profile could not be loaded',
+      () async {
+        stored
+          ..[SecureStorageKeys.profileType] = ProfileType.enterprise.toString()
+          ..[SecureStorageKeys.oidc4VCIStack] = 'not json';
+        final cubit = buildCounting();
+
+        await cubit.ensureHighAssuranceProfile();
+        await pumpEventQueue();
+
+        expect(cubit.state.status, AppStatus.error);
+        expect(stored[SecureStorageKeys.profileType], 'ProfileType.enterprise');
+        expect(calls, 0);
+        await cubit.close();
+      },
+    );
+  });
 }
