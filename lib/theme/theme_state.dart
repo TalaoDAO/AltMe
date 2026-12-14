@@ -1,7 +1,9 @@
 part of 'theme_cubit.dart';
 
 class ThemeState extends Equatable {
-  const ThemeState({this.themeMode = ThemeMode.system});
+  const ThemeState({
+    this.themeMode = ThemeMode.dark,
+  }); // Default theme = light theme
 
   final ThemeMode themeMode;
 

@@ -3682,7 +3682,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get mdocPresent => 'Presentar';
+  String get mdocPresent => 'Present';
 
   @override
   String get mdocPresentNoAttestation =>
@@ -3780,27 +3780,4 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dcqlSharedDataLabel => 'Datos compartidos de esta atestación';
-
-  @override
-  String get scanQrCode => 'Escanear código QR';
-
-  @override
-  String get appearanceAndLanguage => 'Apariencia e idioma';
-
-  @override
-  String get legal => 'Aviso legal';
-
-  @override
-  String get advancedSettings => 'Ajustes avanzados';
-
-  @override
-  String get searchNoResults => 'Sin resultados';
-
-  @override
-  String searchNoResultsDescription(String query) {
-    return 'Nada en tu cartera coincide con «$query». Prueba con otra palabra.';
-  }
-
-  @override
-  String get clearSearch => 'Borrar búsqueda';
 }

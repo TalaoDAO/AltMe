@@ -2203,13 +2203,5 @@
   "qesDocumentIntegrityFailed": "Αυτό το έγγραφο δεν ταιριάζει με το άθροισμα ελέγχου του. Η υπογραφή δεν μπορεί να εγκριθεί.",
   "qesDocumentOneTimePassword": "Κωδικός μίας χρήσης",
   "batchCopiesCount": "{count, plural, =1{1 αντίγραφο μίας χρήσης} other{{count} αντίγραφα μίας χρήσης}}",
-  "dcqlSharedDataLabel": "Δεδομένα που κοινοποιούνται από αυτή την βεβαίωση",
-  "mdocPresent": "Παρουσίαση",
-  "scanQrCode": "Σάρωση κωδικού QR",
-  "appearanceAndLanguage": "Εμφάνιση και γλώσσα",
-  "legal": "Νομικά",
-  "advancedSettings": "Σύνθετες ρυθμίσεις",
-  "searchNoResults": "Κανένα αποτέλεσμα",
-  "searchNoResultsDescription": "Τίποτα στο πορτοφόλι σας δεν ταιριάζει με «{query}». Δοκιμάστε άλλη λέξη.",
-  "clearSearch": "Εκκαθάριση αναζήτησης"
+  "dcqlSharedDataLabel": "Δεδομένα που κοινοποιούνται από αυτή την βεβαίωση"
 }

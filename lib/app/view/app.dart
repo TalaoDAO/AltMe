@@ -34,7 +34,6 @@ import 'package:altme/wallet/wallet.dart';
 import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:jwt_decode/jwt_decode.dart';
@@ -237,6 +236,7 @@ class App extends StatelessWidget {
               profileCubit: context.read<ProfileCubit>(),
             ),
           ),
+          BlocProvider(create: (context) => HomeTabbarCubit()),
           BlocProvider(create: (context) => MessageCubit()),
         ],
         child: const MaterialAppDefinition(),
@@ -273,7 +273,7 @@ class MaterialAppDefinition extends StatelessWidget {
                   return MaterialApp(
                     locale: state.locale,
                     title: 'Talao Wallet',
-                    theme: AppTheme.themeData(
+                    theme: AppTheme.seedThemeData(
                       Brightness.light,
                       profileState
                           .model
@@ -281,7 +281,7 @@ class MaterialAppDefinition extends StatelessWidget {
                           .generalOptions
                           .primaryColor,
                     ),
-                    darkTheme: AppTheme.themeData(
+                    darkTheme: AppTheme.seedThemeData(
                       Brightness.dark,
                       profileState
                           .model
@@ -291,13 +291,6 @@ class MaterialAppDefinition extends StatelessWidget {
                     ),
                     navigatorObservers: [MyRouteObserver(context)],
                     themeMode: themeState.themeMode,
-                    builder: (context, child) =>
-                        AnnotatedRegion<SystemUiOverlayStyle>(
-                          value: AppTheme.overlayStyle(
-                            Theme.of(context).brightness,
-                          ),
-                          child: child!,
-                        ),
                     localizationsDelegates: const [
                       AppLocalizations.delegate,
                       GlobalMaterialLocalizations.delegate,

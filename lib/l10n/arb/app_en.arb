@@ -1345,20 +1345,5 @@
   "dcqlSharedDataLabel": "Data shared from this attestation",
   "@dcqlSharedDataLabel": {
     "description": "Small heading above the list of labels of the data the verifier asks for, under the card of the attestation."
-  },
-  "scanQrCode": "Scan QR code",
-  "appearanceAndLanguage": "Appearance & language",
-  "legal": "Legal",
-  "advancedSettings": "Advanced settings",
-  "searchNoResults": "No results",
-  "searchNoResultsDescription": "Nothing in your wallet matches “{query}”. Try another word.",
-  "@searchNoResultsDescription": {
-    "description": "Shown in Search when nothing matches the typed text.",
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
-  "clearSearch": "Clear search"
+  }
 }

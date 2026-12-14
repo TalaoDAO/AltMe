@@ -6788,48 +6788,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Data shared from this attestation'**
   String get dcqlSharedDataLabel;
-
-  /// No description provided for @scanQrCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan QR code'**
-  String get scanQrCode;
-
-  /// No description provided for @appearanceAndLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance & language'**
-  String get appearanceAndLanguage;
-
-  /// No description provided for @legal.
-  ///
-  /// In en, this message translates to:
-  /// **'Legal'**
-  String get legal;
-
-  /// No description provided for @advancedSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced settings'**
-  String get advancedSettings;
-
-  /// No description provided for @searchNoResults.
-  ///
-  /// In en, this message translates to:
-  /// **'No results'**
-  String get searchNoResults;
-
-  /// Shown in Search when nothing matches the typed text.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing in your wallet matches “{query}”. Try another word.'**
-  String searchNoResultsDescription(String query);
-
-  /// No description provided for @clearSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear search'**
-  String get clearSearch;
 }
 
 class _AppLocalizationsDelegate

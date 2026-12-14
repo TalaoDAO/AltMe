@@ -3,7 +3,6 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wallet_ui/wallet_ui.dart';
 
 class Search extends StatefulWidget {
   const Search({super.key});
@@ -17,18 +16,19 @@ class _SearchState extends State<Search> {
   final focusNode = FocusNode();
 
   @override
-  void dispose() {
-    searchController.dispose();
-    focusNode.dispose();
-    super.dispose();
+  void initState() {
+    Future.delayed(Duration.zero, () {
+      searchController.addListener(() {
+        context.read<SearchCubit>().searchWallet(searchController.text);
+      });
+    });
+    super.initState();
   }
 
-  Future<void> _clear() async {
-    final cubit = context.read<SearchCubit>();
-    searchController.clear();
-    focusNode.unfocus();
-    await cubit.searchWallet('');
-    await cubit.loadAllCredentialsFromRepository();
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -36,23 +36,27 @@ class _SearchState extends State<Search> {
     final l10n = context.l10n;
 
     return BlocBuilder<SearchCubit, SearchState>(
-      buildWhen: (previous, current) =>
-          previous.searchText.isEmpty != current.searchText.isEmpty,
       builder: (context, state) {
-        return WalletTextField(
+        return BaseTextField(
+          prefixIcon: state.searchText.isNotEmpty
+              ? InkWell(
+                  onTap: () async {
+                    searchController.text = '';
+                    focusNode.unfocus();
+                    await context
+                        .read<SearchCubit>()
+                        .loadAllCredentialsFromRepository();
+                  },
+                  child: Icon(
+                    Icons.cancel,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                )
+              : const SizedBox.shrink(),
+          suffixIcon: const Icon(Icons.search),
           label: l10n.search,
           controller: searchController,
           focusNode: focusNode,
-          textInputAction: TextInputAction.search,
-          onChanged: context.read<SearchCubit>().searchWallet,
-          prefix: const WalletIcon(WalletIconStrings.search),
-          suffix: state.searchText.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: l10n.clearSearch,
-                  icon: const WalletIcon(WalletIconStrings.closeSmall),
-                  onPressed: _clear,
-                ),
         );
       },
     );

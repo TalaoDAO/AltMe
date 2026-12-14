@@ -1307,13 +1307,5 @@
   "qesDocumentIntegrityFailed": "Aquest document no coincideix amb la seva suma de comprovació. No es pot aprovar la signatura.",
   "qesDocumentOneTimePassword": "Contrasenya d'un sol ús",
   "batchCopiesCount": "{count, plural, =1{1 còpia d'un sol ús} other{{count} còpies d'un sol ús}}",
-  "dcqlSharedDataLabel": "Dades compartides d'aquesta atestació",
-  "mdocPresent": "Presentar",
-  "scanQrCode": "Escanejar codi QR",
-  "appearanceAndLanguage": "Aparença i idioma",
-  "legal": "Avís legal",
-  "advancedSettings": "Configuració avançada",
-  "searchNoResults": "Sense resultats",
-  "searchNoResultsDescription": "Res a la teua cartera coincideix amb «{query}». Prova amb una altra paraula.",
-  "clearSearch": "Esborra la cerca"
+  "dcqlSharedDataLabel": "Dades compartides d'aquesta atestació"
 }

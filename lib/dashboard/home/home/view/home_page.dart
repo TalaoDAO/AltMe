@@ -25,7 +25,9 @@ class HomePage extends StatelessWidget {
 
         if (homeState.status == AppStatus.success) {}
       },
-      child: const HomeCredentialsListPage(),
+      child: Parameters.walletHandlesCrypto
+          ? const TabControllerPage()
+          : const HomeCredentialsListPage(),
     );
   }
 }

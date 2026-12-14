@@ -1,28 +1,25 @@
 part of 'dashboard_cubit.dart';
 
-/// The destinations of the dashboard shown inside its page view.
-///
-/// Present and the centre button push the scanner instead and are never
-/// selected.
-enum DashboardTab { wallet, discover, search }
-
 @JsonSerializable()
 class DashboardState extends Equatable {
   const DashboardState({
     this.status = AppStatus.init,
     this.message,
-    this.tab = DashboardTab.wallet,
+    this.selectedIndex = 0,
   });
 
   factory DashboardState.fromJson(Map<String, dynamic> json) =>
       _$DashboardStateFromJson(json);
 
   final AppStatus status;
-  final DashboardTab tab;
+  final int selectedIndex;
   final StateMessage? message;
 
   DashboardState loading() {
-    final loadingState = DashboardState(status: AppStatus.loading, tab: tab);
+    final loadingState = DashboardState(
+      status: AppStatus.loading,
+      selectedIndex: selectedIndex,
+    );
     return loadingState;
   }
 
@@ -30,7 +27,7 @@ class DashboardState extends Equatable {
     final errorState = DashboardState(
       status: AppStatus.error,
       message: StateMessage.error(messageHandler: messageHandler),
-      tab: tab,
+      selectedIndex: selectedIndex,
     );
     return errorState;
   }
@@ -38,14 +35,14 @@ class DashboardState extends Equatable {
   DashboardState copyWith({
     AppStatus appStatus = AppStatus.idle,
     MessageHandler? messageHandler,
-    DashboardTab? tab,
+    int? selectedIndex,
   }) {
     final dashboardState = DashboardState(
       status: appStatus,
       message: messageHandler == null
           ? null
           : StateMessage.success(messageHandler: messageHandler),
-      tab: tab ?? this.tab,
+      selectedIndex: selectedIndex ?? this.selectedIndex,
     );
     return dashboardState;
   }
@@ -53,5 +50,5 @@ class DashboardState extends Equatable {
   Map<String, dynamic> toJson() => _$DashboardStateToJson(this);
 
   @override
-  List<Object?> get props => [status, tab, message];
+  List<Object?> get props => [status, selectedIndex, message];
 }

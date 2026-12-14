@@ -3751,27 +3751,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dcqlSharedDataLabel => 'Data shared from this attestation';
-
-  @override
-  String get scanQrCode => 'Scan QR code';
-
-  @override
-  String get appearanceAndLanguage => 'Appearance & language';
-
-  @override
-  String get legal => 'Legal';
-
-  @override
-  String get advancedSettings => 'Advanced settings';
-
-  @override
-  String get searchNoResults => 'No results';
-
-  @override
-  String searchNoResultsDescription(String query) {
-    return 'Nothing in your wallet matches “$query”. Try another word.';
-  }
-
-  @override
-  String get clearSearch => 'Clear search';
 }

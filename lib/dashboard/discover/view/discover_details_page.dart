@@ -2,7 +2,6 @@ import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:wallet_ui/wallet_ui.dart';
 
 class DiscoverDetailsPage extends StatelessWidget {
   const DiscoverDetailsPage({
@@ -58,37 +57,38 @@ class DiscoverDetailsView extends StatelessWidget {
     final l10n = context.l10n;
 
     return BasePage(
-      backgroundColor: context.walletColors.backgroundAlternative,
-      appBarBackgroundColor: context.walletColors.backgroundAlternative,
       title: l10n.cardDetails,
       scrollView: false,
       titleAlignment: Alignment.topCenter,
       titleLeading: const BackLeadingButton(),
-      padding: const EdgeInsets.symmetric(horizontal: WalletSpacing.m),
-      body: SingleChildScrollView(
+      body: BackgroundCard(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: WalletSpacing.m,
-          children: [
-            AspectRatio(
-              aspectRatio: Sizes.credentialAspectRatio,
-              child: DummyCredentialImage(
-                credentialSubjectType: dummyCredential.credentialSubjectType,
-                image: dummyCredential.image,
-                displayExternalIssuer: dummyCredential.display,
+          children: <Widget>[
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: DummyCredentialImage(
+                        credentialSubjectType:
+                            dummyCredential.credentialSubjectType,
+                        image: dummyCredential.image,
+                        displayExternalIssuer: dummyCredential.display,
+                      ),
+                    ),
+                    DetailFields(dummyCredential: dummyCredential),
+                  ],
+                ),
               ),
             ),
-            DetailFields(dummyCredential: dummyCredential),
           ],
         ),
       ),
       navigation: Padding(
-        padding: const EdgeInsets.all(WalletSpacing.m),
-        child: WalletButton(
-          label: buttonText,
-          onPressed: onCallBack,
-          expand: true,
-        ),
+        padding: const EdgeInsets.all(Sizes.spaceSmall),
+        child: MyElevatedButton(onPressed: onCallBack, text: buttonText),
       ),
     );
   }
@@ -102,63 +102,66 @@ class DetailFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final website =
-        dummyCredential.websiteLinkExtern ?? dummyCredential.websiteLink;
-    final longDescription =
-        dummyCredential.longDescriptionExtern ??
-        dummyCredential.longDescription?.getMessage(
-          context,
-          dummyCredential.longDescription!,
-        );
-    final whyGetThisCard =
-        dummyCredential.whyGetThisCardExtern ??
-        dummyCredential.whyGetThisCard?.getMessage(
-          context,
-          dummyCredential.whyGetThisCard!,
-        );
-    final expirationDate =
-        dummyCredential.expirationDateDetailsExtern ??
-        dummyCredential.expirationDateDetails?.getMessage(
-          context,
-          dummyCredential.expirationDateDetails!,
-        );
-    final howToGetIt =
-        dummyCredential.howToGetItExtern ??
-        dummyCredential.howToGetIt?.getMessage(
-          context,
-          dummyCredential.howToGetIt!,
-        );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: WalletSpacing.m,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (website != null)
-          WalletEntityCard(
-            label: l10n.website,
-            name: l10n.link,
-            trailing: const WalletIcon(WalletIconStrings.arrowForward),
-            onTap: () => LaunchUrl.launch(website),
+        if (dummyCredential.websiteLink != null ||
+            dummyCredential.websiteLinkExtern != null)
+          DiscoverDynamicDetial(
+            title: l10n.website,
+            value:
+                dummyCredential.websiteLinkExtern ??
+                dummyCredential.websiteLink!,
+            format: AltMeStrings.uri,
           ),
-        if (longDescription != null)
-          WalletDescriptionCard(
-            title: dummyCredential.discoverName,
-            description: longDescription,
+        if (dummyCredential.longDescription != null ||
+            dummyCredential.longDescriptionExtern != null)
+          DiscoverDynamicDetial(
+            title:
+                dummyCredential.credentialSubjectType ==
+                    CredentialSubjectType.defaultCredential
+                ? dummyCredential.display?.name
+                : dummyCredential.credentialSubjectType.title,
+            value:
+                dummyCredential.longDescriptionExtern ??
+                dummyCredential.longDescription!.getMessage(
+                  context,
+                  dummyCredential.longDescription!,
+                ),
           ),
-        if (whyGetThisCard != null)
-          WalletDescriptionCard(
+        if (dummyCredential.whyGetThisCard != null ||
+            dummyCredential.whyGetThisCardExtern != null)
+          DiscoverDynamicDetial(
             title: l10n.whyGetThisCard,
-            description: whyGetThisCard,
+            value:
+                dummyCredential.whyGetThisCardExtern ??
+                dummyCredential.whyGetThisCard!.getMessage(
+                  context,
+                  dummyCredential.whyGetThisCard!,
+                ),
           ),
-        if (expirationDate != null)
-          WalletDescriptionCard(
+        if (dummyCredential.expirationDateDetails != null ||
+            dummyCredential.expirationDateDetailsExtern != null)
+          DiscoverDynamicDetial(
             title: l10n.expirationDate,
-            description: expirationDate,
+            value:
+                dummyCredential.expirationDateDetailsExtern ??
+                dummyCredential.expirationDateDetails!.getMessage(
+                  context,
+                  dummyCredential.expirationDateDetails!,
+                ),
           ),
-        if (howToGetIt != null)
-          WalletDescriptionCard(
+        if (dummyCredential.howToGetIt != null ||
+            dummyCredential.howToGetItExtern != null)
+          DiscoverDynamicDetial(
             title: l10n.howToGetIt,
-            description: howToGetIt,
+            value:
+                dummyCredential.howToGetItExtern ??
+                dummyCredential.howToGetIt!.getMessage(
+                  context,
+                  dummyCredential.howToGetIt!,
+                ),
           ),
       ],
     );

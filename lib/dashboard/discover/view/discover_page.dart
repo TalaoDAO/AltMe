@@ -25,7 +25,16 @@ class _DiscoverPageState extends State<DiscoverPage> {
   Widget build(BuildContext context) {
     return BasePage(
       scrollView: false,
-      padding: EdgeInsets.zero,
+      padding:
+          // Parameters.walletHandlesCrypto
+          // ? EdgeInsets.zero
+          // :
+          const EdgeInsets.fromLTRB(
+            Sizes.spaceSmall,
+            Sizes.spaceSmall,
+            Sizes.spaceSmall,
+            0,
+          ),
       backgroundColor: Colors.transparent,
       body: BlocListener<ProfileCubit, ProfileState>(
         listenWhen: (previous, current) {

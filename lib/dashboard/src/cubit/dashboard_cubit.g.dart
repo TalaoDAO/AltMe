@@ -14,15 +14,13 @@ DashboardState _$DashboardStateFromJson(Map<String, dynamic> json) =>
       message: json['message'] == null
           ? null
           : StateMessage.fromJson(json['message'] as Map<String, dynamic>),
-      tab:
-          $enumDecodeNullable(_$DashboardTabEnumMap, json['tab']) ??
-          DashboardTab.wallet,
+      selectedIndex: (json['selectedIndex'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$DashboardStateToJson(DashboardState instance) =>
     <String, dynamic>{
       'status': _$AppStatusEnumMap[instance.status]!,
-      'tab': _$DashboardTabEnumMap[instance.tab]!,
+      'selectedIndex': instance.selectedIndex,
       'message': instance.message,
     };
 
@@ -44,10 +42,4 @@ const _$AppStatusEnumMap = {
   AppStatus.successAdd: 'successAdd',
   AppStatus.successUpdate: 'successUpdate',
   AppStatus.addEuropeanProfile: 'addEuropeanProfile',
-};
-
-const _$DashboardTabEnumMap = {
-  DashboardTab.wallet: 'wallet',
-  DashboardTab.discover: 'discover',
-  DashboardTab.search: 'search',
 };

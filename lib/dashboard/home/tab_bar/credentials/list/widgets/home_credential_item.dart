@@ -25,9 +25,10 @@ class HomeCredentialItem extends StatelessWidget {
           stream: cardChatSupportCubit.unreadMessageCountStream,
           initialData: cardChatSupportCubit.unreadMessageCount,
           builder: (context, snapShot) {
-            return CredentialContainerCard(
+            return CredentialsListPageItem(
               credentialModel: credentialModel,
               badgeCount: snapShot.data ?? 0,
+              isDiscover: false,
               onTap: () {
                 Navigator.of(context).push<void>(
                   CredentialsDetailsPage.route(
@@ -41,8 +42,9 @@ class HomeCredentialItem extends StatelessWidget {
         ),
       );
     } else {
-      return CredentialContainerCard(
+      return CredentialsListPageItem(
         credentialModel: credentialModel,
+        isDiscover: false,
         onTap: () {
           Navigator.of(context).push<void>(
             CredentialsDetailsPage.route(credentialModel: credentialModel),

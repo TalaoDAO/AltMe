@@ -3696,7 +3696,7 @@ class AppLocalizationsEl extends AppLocalizations {
   }
 
   @override
-  String get mdocPresent => 'Παρουσίαση';
+  String get mdocPresent => 'Present';
 
   @override
   String get mdocPresentNoAttestation =>
@@ -3795,27 +3795,4 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get dcqlSharedDataLabel =>
       'Δεδομένα που κοινοποιούνται από αυτή την βεβαίωση';
-
-  @override
-  String get scanQrCode => 'Σάρωση κωδικού QR';
-
-  @override
-  String get appearanceAndLanguage => 'Εμφάνιση και γλώσσα';
-
-  @override
-  String get legal => 'Νομικά';
-
-  @override
-  String get advancedSettings => 'Σύνθετες ρυθμίσεις';
-
-  @override
-  String get searchNoResults => 'Κανένα αποτέλεσμα';
-
-  @override
-  String searchNoResultsDescription(String query) {
-    return 'Τίποτα στο πορτοφόλι σας δεν ταιριάζει με «$query». Δοκιμάστε άλλη λέξη.';
-  }
-
-  @override
-  String get clearSearch => 'Εκκαθάριση αναζήτησης';
 }

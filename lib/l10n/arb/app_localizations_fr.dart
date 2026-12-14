@@ -3804,27 +3804,4 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get dcqlSharedDataLabel =>
       'Données partagées depuis cette attestation';
-
-  @override
-  String get scanQrCode => 'Scanner un QR code';
-
-  @override
-  String get appearanceAndLanguage => 'Apparence et langue';
-
-  @override
-  String get legal => 'Mentions légales';
-
-  @override
-  String get advancedSettings => 'Paramètres avancés';
-
-  @override
-  String get searchNoResults => 'Aucun résultat';
-
-  @override
-  String searchNoResultsDescription(String query) {
-    return 'Rien dans votre portefeuille ne correspond à « $query ». Essayez un autre mot.';
-  }
-
-  @override
-  String get clearSearch => 'Effacer la recherche';
 }
