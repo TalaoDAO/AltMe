@@ -5,16 +5,14 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
-import 'package:altme/mdoc_proximity/helpers/proximity_reader.dart';
 import 'package:altme/oidc4vc/widget/claim_list.dart';
 import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
-/// What a reader asks for: who asks and whether the trusted list knows it,
-/// then, as on the OIDC4VP share screen, the summary card of each attestation
-/// that can answer a requested document with its requested data elements and
-/// their values.
+/// What a reader asks for: as on the OIDC4VP share screen, the summary card
+/// of each attestation that can answer a requested document with its
+/// requested data elements and their values. Who asks is not shown.
 ///
 /// Each requested document is answered by one of the wallet's [candidates]
 /// for its type; the user picks with the check box at the end of the cards,
@@ -27,7 +25,6 @@ class MdocRequestView extends StatefulWidget {
     super.key,
     required this.documents,
     required this.candidates,
-    this.reader = const ProximityReader(),
     required this.onShare,
     required this.onDecline,
   });
@@ -37,9 +34,6 @@ class MdocRequestView extends StatefulWidget {
 
   /// docType → the credentials that can answer it.
   final Map<String, List<CredentialModel>> candidates;
-
-  /// Who asks, checked against the trusted list.
-  final ProximityReader reader;
 
   /// Called with one disclosure per document the user shares.
   final void Function(List<ProximityDisclosure> disclosures) onShare;
@@ -95,7 +89,6 @@ class _MdocRequestViewState extends State<MdocRequestView> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final reader = widget.reader;
     final disclosures = _disclosures();
 
     return ColoredBox(
@@ -108,34 +101,16 @@ class _MdocRequestViewState extends State<MdocRequestView> {
             Expanded(
               child: ListView(
                 children: [
-                  EntityCard(
-                    label: l10n.mdocProximityRequestedBy,
-                    name: reader.name ?? l10n.mdocProximityUnknownReader,
-                    trailing: TrustedMark(
-                      isTrusted: reader.isTrusted,
-                      label: reader.isTrusted
-                          ? l10n.verifiedOrganisationLabel
-                          : l10n.organisationNotVerifiedLabel,
-                    ),
-                  ),
-                  if (!reader.isTrusted) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.organisationNotVerifiedDescription,
-                      style: theme.textTheme.bodyMedium!.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  for (final document in widget.documents)
+                  for (final (index, document) in widget.documents.indexed)
                     if (_candidatesOf(document.docType).isEmpty) ...[
-                      const SizedBox(height: 16),
+                      if (index > 0) const SizedBox(height: 16),
                       _UnavailableDocument(docType: document.docType),
                     ] else
-                      for (final candidate in _candidatesOf(
+                      for (final (position, candidate) in _candidatesOf(
                         document.docType,
-                      )) ...[
-                        const SizedBox(height: 16),
+                      ).indexed) ...[
+                        if (index > 0 || position > 0)
+                          const SizedBox(height: 16),
                         _CandidateCard(
                           document: document,
                           credential: candidate,

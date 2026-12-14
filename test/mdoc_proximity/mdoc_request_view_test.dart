@@ -110,7 +110,6 @@ void main() {
     WidgetTester tester, {
     required Map<String, List<CredentialModel>> candidates,
     List<ProximityDocumentRequest> requested = documents,
-    ProximityReader reader = const ProximityReader(),
   }) async {
     shared = null;
     declined = false;
@@ -128,7 +127,6 @@ void main() {
           body: MdocRequestView(
             documents: requested,
             candidates: candidates,
-            reader: reader,
             onShare: (disclosures) => shared = disclosures,
             onDecline: () => declined = true,
           ),
@@ -288,51 +286,23 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('names a reader the trusted list verifies', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('does not show who asks nor whether it is trusted', (
+      tester,
+    ) async {
       await pump(
         tester,
         candidates: {
           eudiPidDocType: [pid],
         },
-        reader: const ProximityReader(name: 'City Hall', isTrusted: true),
       );
 
-      expect(find.text('Requested by'), findsOneWidget);
-      expect(find.text('City Hall'), findsOneWidget);
-      // The list item reads as one: who asks, then the mark.
-      expect(
-        find.bySemanticsLabel(RegExp(r'City Hall\nVerified organisation$')),
-        findsOneWidget,
-      );
+      expect(find.text('Requested by'), findsNothing);
+      expect(find.text('Unknown reader'), findsNothing);
+      expect(find.byType(TrustedMark), findsNothing);
       expect(
         find.text('The identity of this organisation could not be verified.'),
         findsNothing,
       );
-      handle.dispose();
-    });
-
-    testWidgets('warns about a reader that did not sign', (tester) async {
-      final handle = tester.ensureSemantics();
-      await pump(
-        tester,
-        candidates: {
-          eudiPidDocType: [pid],
-        },
-      );
-
-      expect(find.text('Unknown reader'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(
-          RegExp(r'Unknown reader\nOrganisation not verified$'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text('The identity of this organisation could not be verified.'),
-        findsOneWidget,
-      );
-      handle.dispose();
     });
 
     testWidgets('declines', (tester) async {
