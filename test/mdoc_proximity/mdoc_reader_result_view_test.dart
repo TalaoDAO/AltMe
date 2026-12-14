@@ -51,6 +51,7 @@ void main() {
   setUp(() {
     profileModel = _MockProfileModel();
     when(() => profileModel.trustedList).thenReturn(null);
+    when(() => profileModel.isDeveloperMode).thenReturn(false);
     when(() => profileModel.profileSetting).thenReturn(
       ProfileSetting(
         walletSecurityOptions: WalletSecurityOptions.initial(),
@@ -150,10 +151,25 @@ void main() {
         findsOneWidget,
       );
       expect(trustMark('Trusted issuer'), findsNothing);
-      expect(find.text(_noTrustAnchor), findsOneWidget);
+      // The failed certificate checks are for developers only.
+      expect(find.text(_noTrustAnchor), findsNothing);
       expect(find.textContaining('ROE'), findsOneWidget);
       // The document was read: it is not among those that failed.
       expect(find.text('Not verified'), findsNothing);
+    });
+
+    testWidgets('says why the issuer is not trusted in developer mode', (
+      tester,
+    ) async {
+      when(() => profileModel.isDeveloperMode).thenReturn(true);
+      await pump(tester, const ReaderResult(documents: [untrusted]));
+
+      expect(trustMark('Issuer not verified'), findsOneWidget);
+      expect(
+        find.text('The identity of this issuer could not be verified.'),
+        findsOneWidget,
+      );
+      expect(find.text(_noTrustAnchor), findsOneWidget);
     });
 
     testWidgets('marks each document by its own issuer', (tester) async {
@@ -495,7 +511,7 @@ void main() {
 
         expect(find.byType(CachedImageFromNetwork), findsNothing);
         expect(trustMark('Issuer not verified'), findsOneWidget);
-        expect(find.text(_noCrlDistributionPoint), findsOneWidget);
+        expect(find.text(_noCrlDistributionPoint), findsNothing);
       });
     });
   });

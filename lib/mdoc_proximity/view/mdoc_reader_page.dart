@@ -291,8 +291,11 @@ class _DocumentSection extends StatelessWidget {
                 Text(l10n.mdocReaderDocumentVerified, style: note)
               else ...[
                 Text(l10n.issuerNotVerifiedDescription, style: note),
-                for (final error in document.issuerTrustErrors)
-                  Text(error, style: theme.textTheme.bodySmall),
+                // The certificate checks that failed mean nothing to most
+                // users: developers only.
+                if (context.read<ProfileCubit>().state.model.isDeveloperMode)
+                  for (final error in document.issuerTrustErrors)
+                    Text(error, style: theme.textTheme.bodySmall),
               ],
               _DocumentCard(
                 document: document,
