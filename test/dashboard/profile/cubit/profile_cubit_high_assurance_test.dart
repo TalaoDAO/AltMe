@@ -8,6 +8,8 @@ import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
@@ -296,5 +298,103 @@ void main() {
         await cubit.close();
       },
     );
+  });
+
+  group('High Assurance trusted list (#3607)', () {
+    const otherListUrl = 'https://lists.example/other.json';
+    late List<Uri> downloads;
+    late int status;
+
+    setUp(() {
+      downloads = [];
+      status = 200;
+    });
+
+    /// Serves a trusted list named after the address it is fetched from.
+    http.Client trustedListServer() => MockClient((request) async {
+      downloads.add(request.url);
+      return http.Response(
+        jsonEncode({
+          'ecosystem': request.url.toString(),
+          'lastUpdated': '2026-11-20T10:53:25Z',
+          'entities': <dynamic>[],
+        }),
+        status,
+      );
+    });
+
+    /// A configuration whose trusted list is at [url].
+    Map<String, dynamic> servedWithList(String url) {
+      final json = served();
+      (json['walletSecurityOptions']
+              as Map<String, dynamic>)['trustedListUrl'] =
+          url;
+      return json;
+    }
+
+    String? heldList(ProfileCubit cubit) =>
+        cubit.state.model.trustedList?.ecosystem;
+
+    test('switching to High Assurance downloads its trusted list', () async {
+      await http.runWithClient(() async {
+        final cubit = build();
+
+        await cubit.setProfile(ProfileType.EUDIW);
+        await pumpEventQueue();
+
+        final url = defaults.walletSecurityOptions.trustedListUrl!;
+        expect(downloads, [Uri.parse(url)]);
+        expect(heldList(cubit), url);
+        await cubit.close();
+      }, trustedListServer);
+    });
+
+    test(
+      'a refresh downloads the list a new configuration points to',
+      () async {
+        await http.runWithClient(() async {
+          final cubit = build(loader: () async => servedWithList(otherListUrl));
+          await cubit.setProfile(ProfileType.EUDIW);
+          await pumpEventQueue();
+
+          expect(await cubit.refreshHighAssuranceProfile(), isTrue);
+
+          expect(downloads.last, Uri.parse(otherListUrl));
+          expect(heldList(cubit), otherListUrl);
+          await cubit.close();
+        }, trustedListServer);
+      },
+    );
+
+    test('a refresh keeps the list downloaded today from the same '
+        'address', () async {
+      await http.runWithClient(() async {
+        final cubit = build(loader: () async => served());
+        await cubit.setProfile(ProfileType.EUDIW);
+        await pumpEventQueue();
+
+        expect(await cubit.refreshHighAssuranceProfile(), isTrue);
+
+        expect(downloads, hasLength(1));
+        await cubit.close();
+      }, trustedListServer);
+    });
+
+    test('a refresh downloads the list the wallet lacks', () async {
+      await http.runWithClient(() async {
+        status = 500;
+        final cubit = build(loader: () async => served());
+        await cubit.setProfile(ProfileType.EUDIW);
+        await pumpEventQueue();
+        expect(heldList(cubit), isNull);
+        status = 200;
+
+        expect(await cubit.refreshHighAssuranceProfile(), isTrue);
+
+        expect(downloads, hasLength(2));
+        expect(heldList(cubit), defaults.walletSecurityOptions.trustedListUrl);
+        await cubit.close();
+      }, trustedListServer);
+    });
   });
 }

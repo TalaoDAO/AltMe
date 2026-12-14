@@ -313,13 +313,8 @@ class ProfileCubit extends Cubit<ProfileState> {
       if (profileModel.profileSetting.walletSecurityOptions.trustedList) {
         final trustedListUrl =
             profileModel.profileSetting.walletSecurityOptions.trustedListUrl;
-        final today = DateTime.now();
-        final needsUpdate =
-            profileModel.trustedList == null ||
-            profileModel.trustedList!.uploadDateTime == null ||
-            profileModel.trustedList!.uploadDateTime!.year != today.year ||
-            profileModel.trustedList!.uploadDateTime!.month != today.month ||
-            profileModel.trustedList!.uploadDateTime!.day != today.day;
+        final heldList = profileModel.trustedList;
+        final needsUpdate = heldList == null || !_downloadedToday(heldList);
         if (trustedListUrl != null &&
             trustedListUrl.isNotEmpty &&
             needsUpdate) {
@@ -778,6 +773,13 @@ class ProfileCubit extends Cubit<ProfileState> {
           ),
           status: status,
         );
+        // In the background: switching profile must not wait on the network.
+        // A list held from another profile is not the High Assurance one.
+        unawaited(
+          _loadHighAssuranceTrustedList(
+            force: previousProfileType != ProfileType.EUDIW,
+          ),
+        );
     }
   }
 
@@ -865,12 +867,52 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
     if (isClosed) return true;
     if (state.model.profileType == ProfileType.EUDIW) {
+      final previousTrustedListUrl =
+          state.model.profileSetting.walletSecurityOptions.trustedListUrl;
       if (profileSetting != state.model.profileSetting) {
         await update(state.model.copyWith(profileSetting: profileSetting));
       }
+      await _loadHighAssuranceTrustedList(
+        force:
+            profileSetting.walletSecurityOptions.trustedListUrl !=
+            previousTrustedListUrl,
+      );
       emit(state.copyWith(status: AppStatus.addEuropeanProfile));
     }
     return true;
+  }
+
+  /// Downloads the trusted list the High Assurance configuration names, when
+  /// it asks for one (#3607): the mdoc reader checks the issuer's root
+  /// certificate against it, and the OIDC4VP flow the verifier.
+  ///
+  /// Unless [force]d, a list downloaded today is kept. Offline, the wallet
+  /// keeps the list it has. The list is stored only if the wallet is still on
+  /// the High Assurance profile once it arrives.
+  Future<void> _loadHighAssuranceTrustedList({required bool force}) async {
+    final options = state.model.profileSetting.walletSecurityOptions;
+    final url = options.trustedListUrl;
+    if (!options.trustedList || url == null || url.isEmpty) return;
+    final held = state.model.trustedList;
+    if (!force && held != null && _downloadedToday(held)) return;
+    try {
+      final downloaded = (await addTrustedList(url, state.model)).trustedList;
+      if (isClosed || state.model.profileType != ProfileType.EUDIW) return;
+      await update(state.model.copyWith(trustedList: downloaded));
+    } catch (e, s) {
+      getLogger(
+        'ProfileCubit - trusted list',
+      ).e('High Assurance trusted list not updated', error: e, stackTrace: s);
+    }
+  }
+
+  bool _downloadedToday(TrustedList trustedList) {
+    final uploaded = trustedList.uploadDateTime;
+    final today = DateTime.now();
+    return uploaded != null &&
+        uploaded.year == today.year &&
+        uploaded.month == today.month &&
+        uploaded.day == today.day;
   }
 
   Future<void> resetProfile() async {
