@@ -2218,10 +2218,11 @@ Future<Map<String, dynamic>?> checkX509({
       );
     }
 
+    // By OID, not by name: x509_plus's ObjectIdentifier.name throws on the
+    // extensions it has no name for.
+    const subjectAltName = x509.ObjectIdentifier([2, 5, 29, 17]);
     final extension = extensions
-        .where(
-          (x509.Extension element) => element.extnId.name == 'subjectAltName',
-        )
+        .where((x509.Extension element) => element.extnId == subjectAltName)
         .firstOrNull;
 
     if (extension == null) {

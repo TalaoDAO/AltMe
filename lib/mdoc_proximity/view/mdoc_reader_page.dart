@@ -313,8 +313,8 @@ String? _signerName(ReaderDocument document) {
   final signer = document.issuerCertificateChain.firstOrNull;
   if (signer == null) return null;
   final certificate = base64Encode(signer);
-  return x509SubjectField(certificate, oidName: 'organizationName') ??
-      x509SubjectField(certificate, oidName: 'commonName');
+  return x509SubjectField(certificate, oid: x509OrganizationName) ??
+      x509SubjectField(certificate, oid: x509CommonName);
 }
 
 /// A document the holder shared, shown as the OIDC4VP presentation screen

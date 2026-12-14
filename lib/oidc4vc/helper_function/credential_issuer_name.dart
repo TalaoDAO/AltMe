@@ -39,5 +39,5 @@ String? credentialIssuerName(CredentialModel credential) {
 }
 
 String? _subjectName(String certificate) =>
-    x509SubjectField(certificate, oidName: 'organizationName') ??
-    x509SubjectField(certificate, oidName: 'commonName');
+    x509SubjectField(certificate, oid: x509OrganizationName) ??
+    x509SubjectField(certificate, oid: x509CommonName);
