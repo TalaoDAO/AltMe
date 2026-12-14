@@ -13,7 +13,6 @@ import 'package:altme/dashboard/qr_code/qr_code.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mockito/annotations.dart';
@@ -21,12 +20,13 @@ import 'package:mockito/mockito.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 // Generate mock classes
 @GenerateMocks([
   DioClient,
   CredentialsCubit,
-  DIDKitProvider,
+  VcService,
   SecureStorageProvider,
   ProfileCubit,
   WalletCubit,
@@ -71,7 +71,7 @@ void main() {
   group('ScanCubit', () {
     late MockDioClient mockDioClient;
     late MockCredentialsCubit mockCredentialsCubit;
-    late MockDIDKitProvider mockDIDKitProvider;
+    late MockVcService mockVcService;
     late MockSecureStorageProvider mockSecureStorageProvider;
     late MockProfileCubit mockProfileCubit;
     late MockWalletCubit mockWalletCubit;
@@ -83,7 +83,7 @@ void main() {
     setUp(() {
       mockDioClient = MockDioClient();
       mockCredentialsCubit = MockCredentialsCubit();
-      mockDIDKitProvider = MockDIDKitProvider();
+      mockVcService = MockVcService();
       mockSecureStorageProvider = MockSecureStorageProvider();
       mockProfileCubit = MockProfileCubit();
       mockWalletCubit = MockWalletCubit();
@@ -94,7 +94,7 @@ void main() {
       scanCubit = ScanCubit(
         client: mockDioClient,
         credentialsCubit: mockCredentialsCubit,
-        didKitProvider: mockDIDKitProvider,
+        vcService: mockVcService,
         secureStorageProvider: mockSecureStorageProvider,
         profileCubit: mockProfileCubit,
         walletCubit: mockWalletCubit,
@@ -279,7 +279,7 @@ void main() {
       );
 
       test(
-        'calls didKitProvider.issuePresentation when formatFromPresentationSubmission is ldpVc',
+        'calls vcService.issuePresentation when formatFromPresentationSubmission is ldpVc',
         () async {
           // Arrange
           final presentationDefinition = PresentationDefinition(
@@ -287,13 +287,16 @@ void main() {
             inputDescriptors: <InputDescriptor>[],
           );
 
-          const vpToken = 'mocked_didkit_vp_token';
+          const vpToken = <String, dynamic>{'type': 'VerifiablePresentation'};
 
           when(
-            mockDIDKitProvider.issuePresentation(
-              argThat(isA<String>()),
-              argThat(isA<String>()),
-              argThat(isA<String>()),
+            mockVcService.issuePresentation(
+              argThat(isA<Map<String, dynamic>>()),
+              privateJwk: anyNamed('privateJwk'),
+              verificationMethod: kid,
+              challenge: 'test_nonce',
+              domain: 'test_client',
+              created: anyNamed('created'),
             ),
           ).thenAnswer((_) async => vpToken);
 
@@ -312,14 +315,17 @@ void main() {
 
           // Assert
           verify(
-            mockDIDKitProvider.issuePresentation(
-              argThat(isA<String>()),
-              argThat(isA<String>()),
-              argThat(isA<String>()),
+            mockVcService.issuePresentation(
+              argThat(isA<Map<String, dynamic>>()),
+              privateJwk: anyNamed('privateJwk'),
+              verificationMethod: kid,
+              challenge: 'test_nonce',
+              domain: 'test_client',
+              created: anyNamed('created'),
             ),
           ).called(1);
 
-          expect(result, equals(vpToken));
+          expect(result, equals(jsonEncode(vpToken)));
         },
       );
 

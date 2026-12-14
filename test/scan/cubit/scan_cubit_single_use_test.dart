@@ -7,13 +7,13 @@ import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 import '../../test_objects.dart';
 
@@ -27,7 +27,7 @@ class _MockQRCodeScanCubit extends Mock implements QRCodeScanCubit {}
 
 class _MockActivityLogManager extends Mock implements ActivityLogManager {}
 
-class _MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class _MockVcService extends Mock implements VcService {}
 
 class _MockSecureStorageProvider extends Mock
     implements SecureStorageProvider {}
@@ -117,7 +117,7 @@ void main() {
     scanCubit = ScanCubit(
       client: client,
       credentialsCubit: credentialsCubit,
-      didKitProvider: _MockDIDKitProvider(),
+      vcService: _MockVcService(),
       secureStorageProvider: _MockSecureStorageProvider(),
       profileCubit: profileCubit,
       walletCubit: _MockWalletCubit(),

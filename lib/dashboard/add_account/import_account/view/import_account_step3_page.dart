@@ -6,7 +6,6 @@ import 'package:altme/key_generator/key_generator.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
@@ -27,7 +26,6 @@ class ImportAccountStep3Page extends StatelessWidget {
     return BlocProvider(
       create: (_) => ImportAccountCubit(
         secureStorageProvider: getSecureStorage,
-        didKitProvider: DIDKitProvider(),
         keyGenerator: KeyGenerator(),
         homeCubit: context.read<HomeCubit>(),
         qrCodeScanCubit: context.read<QRCodeScanCubit>(),

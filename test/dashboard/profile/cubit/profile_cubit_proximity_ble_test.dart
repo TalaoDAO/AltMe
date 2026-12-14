@@ -5,17 +5,17 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 class _MockSecureStorageProvider extends Mock
     implements SecureStorageProvider {}
 
-class _MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class _MockVcService extends Mock implements VcService {}
 
 class _MockOIDC4VC extends Mock implements OIDC4VCIClient {}
 
@@ -33,7 +33,7 @@ void main() {
   ProfileCubit build() => ProfileCubit(
     secureStorageProvider: secureStorage,
     oidc4vc: _MockOIDC4VC(),
-    didKitProvider: _MockDIDKitProvider(),
+    vcService: _MockVcService(),
     langCubit: _MockLangCubit(),
     jwtDecode: JWTDecode(),
   );

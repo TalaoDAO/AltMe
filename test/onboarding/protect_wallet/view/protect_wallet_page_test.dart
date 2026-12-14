@@ -15,7 +15,6 @@ import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
@@ -23,10 +22,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockingjay/mockingjay.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 import '../../../helpers/helpers.dart';
 
-class MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class MockVcService extends Mock implements VcService {}
 
 class MockHomeCubit extends MockCubit<HomeState> implements HomeCubit {
   @override
@@ -96,7 +96,7 @@ class MockWalletConnectCubit extends MockCubit<WalletConnectState>
     implements WalletConnectCubit {}
 
 void main() {
-  late DIDKitProvider didKitProvider;
+  late VcService vcService;
   late KeyGenerator keyGenerator;
   late HomeCubit homeCubit;
   late WalletCubit walletCubit;
@@ -116,7 +116,7 @@ void main() {
 
   setUpAll(() {
     WidgetsFlutterBinding.ensureInitialized();
-    didKitProvider = MockDIDKitProvider();
+    vcService = MockVcService();
     keyGenerator = KeyGenerator();
     homeCubit = MockHomeCubit();
     splashCubit = MockSplashCubit();
@@ -192,7 +192,7 @@ void main() {
 
     testWidgets('renders UI correctly', (tester) async {
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -200,7 +200,6 @@ void main() {
       );
 
       final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -237,7 +236,7 @@ void main() {
     testWidgets('navigates to OnBoardingVerifyPhrasePage when Verify Now button'
         ' is tapped', (tester) async {
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -245,7 +244,6 @@ void main() {
       );
 
       final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -286,7 +284,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -294,7 +292,6 @@ void main() {
       );
 
       final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -340,7 +337,7 @@ void main() {
       'should navigate to ActiviateBiometricsPage on Biometric unlock tap',
       (WidgetTester tester) async {
         final profileCubit = ProfileCubit(
-          didKitProvider: didKitProvider,
+          vcService: vcService,
           jwtDecode: JWTDecode(),
           oidc4vc: oidc4vc,
           secureStorageProvider: secureStorageProvider,
@@ -348,7 +345,6 @@ void main() {
         );
 
         final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-          didKitProvider: didKitProvider,
           keyGenerator: keyGenerator,
           homeCubit: homeCubit,
           walletCubit: walletCubit,
@@ -398,7 +394,7 @@ void main() {
     testWidgets('should navigate to ActiviateBiometricsPage on'
         ' PIN unlock + Biometric (2FA) tap', (WidgetTester tester) async {
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -406,7 +402,6 @@ void main() {
       );
 
       final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -451,7 +446,7 @@ void main() {
     testWidgets('createImportAccount when routeType is WalletRouteType.create'
         ' and byPassScreen is false', (WidgetTester tester) async {
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -459,7 +454,6 @@ void main() {
       );
 
       final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -508,7 +502,7 @@ void main() {
       'createImportAccount when routeType is WalletRouteType.import',
       (WidgetTester tester) async {
         final profileCubit = ProfileCubit(
-          didKitProvider: didKitProvider,
+          vcService: vcService,
           jwtDecode: JWTDecode(),
           oidc4vc: oidc4vc,
           secureStorageProvider: secureStorageProvider,
@@ -516,7 +510,6 @@ void main() {
         );
 
         final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-          didKitProvider: didKitProvider,
           keyGenerator: keyGenerator,
           homeCubit: homeCubit,
           walletCubit: walletCubit,
@@ -562,7 +555,7 @@ void main() {
 
     testWidgets('correct value of byPassscreen', (WidgetTester tester) async {
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -570,7 +563,6 @@ void main() {
       );
 
       final onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,

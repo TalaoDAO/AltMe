@@ -1,14 +1,12 @@
-import 'dart:convert';
-
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/models/activity/activity.dart';
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 part 'credential_model.g.dart';
 
@@ -233,22 +231,12 @@ class CredentialModel extends Equatable {
     if (data.isEmpty) {
       return RevocationStatus.revoked;
     }
-    final String vcStr = jsonEncode(data);
-    final String optStr = jsonEncode({
-      'checks': ['credentialStatus'],
-    });
-
-    final String? result = await Future.any([
-      DIDKitProvider().verifyCredential(vcStr, optStr),
+    final VcVerification? result = await Future.any([
+      SsiVcService().verifyCredentialStatus(data),
       Future.delayed(const Duration(seconds: 4)),
     ]);
-    if (result == null) return RevocationStatus.active;
-    final jsonResult = jsonDecode(result) as Map<String, dynamic>;
-    if (jsonResult['errors']?[0] == 'Credential is revoked.') {
-      return RevocationStatus.revoked;
-    } else {
-      return RevocationStatus.active;
-    }
+    if (result != null && result.isRevoked) return RevocationStatus.revoked;
+    return RevocationStatus.active;
   }
 
   static CredentialManifest? credentialManifestFromJson(

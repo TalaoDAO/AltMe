@@ -5,7 +5,6 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/key_generator/key_generator.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bip39/bip39.dart' as bip39;
-import 'package:did_kit/did_kit.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -17,7 +16,6 @@ part 'import_account_state.dart';
 
 class ImportAccountCubit extends Cubit<ImportAccountState> {
   ImportAccountCubit({
-    required this.didKitProvider,
     required this.secureStorageProvider,
     required this.keyGenerator,
     required this.homeCubit,
@@ -27,7 +25,6 @@ class ImportAccountCubit extends Cubit<ImportAccountState> {
     required this.walletConnectCubit,
   }) : super(const ImportAccountState());
 
-  final DIDKitProvider didKitProvider;
   final SecureStorageProvider secureStorageProvider;
   final KeyGenerator keyGenerator;
   final HomeCubit homeCubit;

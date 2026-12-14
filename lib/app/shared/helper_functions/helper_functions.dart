@@ -528,12 +528,9 @@ Future<(String, String)> getDidAndKid({
     case DidKeyType.p256:
     case DidKeyType.secp256k1:
     case DidKeyType.edDSA:
-      const didMethod = AltMeStrings.defaultDIDMethod;
-      did = profileCubit.didKitProvider.keyToDID(didMethod, privateKey);
-      kid = await profileCubit.didKitProvider.keyToVerificationMethod(
-        didMethod,
-        privateKey,
-      );
+      final jwk = jsonDecode(privateKey) as Map<String, dynamic>;
+      did = profileCubit.vcService.didKey(jwk);
+      kid = profileCubit.vcService.verificationMethod(jwk);
     case DidKeyType.none:
       final walletAttestationData = await profileCubit.secureStorageProvider
           .get(SecureStorageKeys.walletAttestationData);

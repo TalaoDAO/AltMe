@@ -11,15 +11,12 @@ import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockingjay/mockingjay.dart';
 
 import '../../../helpers/helpers.dart';
-
-class MockDIDKitProvider extends Mock implements DIDKitProvider {}
 
 class MockKeyGenerator extends Mock implements KeyGenerator {}
 
@@ -90,7 +87,6 @@ class MockWalletConnectCubit extends MockCubit<WalletConnectState>
     implements WalletConnectCubit {}
 
 void main() {
-  late DIDKitProvider didKitProvider;
   late KeyGenerator keyGenerator;
   late HomeCubit homeCubit;
   late WalletCubit walletCubit;
@@ -106,7 +102,6 @@ void main() {
 
   setUpAll(() {
     WidgetsFlutterBinding.ensureInitialized();
-    didKitProvider = MockDIDKitProvider();
     keyGenerator = MockKeyGenerator();
     homeCubit = MockHomeCubit();
     splashCubit = MockSplashCubit();
@@ -128,7 +123,6 @@ void main() {
 
     setUpAll(() {
       onBoardingGenPhraseCubit = OnBoardingGenPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,

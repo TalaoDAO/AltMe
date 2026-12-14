@@ -42,6 +42,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:protocol_trace/protocol_trace.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 class App extends StatelessWidget {
   const App({
@@ -88,7 +89,7 @@ class App extends StatelessWidget {
             create: (context) => ProfileCubit(
               secureStorageProvider: secureStorageProvider,
               oidc4vc: Oidc4vciClientFactory.create(OIDC4VCIDraftType.final1),
-              didKitProvider: DIDKitProvider(),
+              vcService: SsiVcService(),
               langCubit: context.read<LangCubit>(),
               jwtDecode: JWTDecode(),
             ),
@@ -119,7 +120,6 @@ class App extends StatelessWidget {
               ),
               secureStorageProvider: secureStorageProvider,
               oidc4vc: Oidc4vciClientFactory.create(OIDC4VCIDraftType.final1),
-              didKitProvider: DIDKitProvider(),
               profileCubit: context.read<ProfileCubit>(),
             ),
           ),
@@ -164,7 +164,7 @@ class App extends StatelessWidget {
               validity: (credential) => credentialValidity(
                 item: credential,
                 profileModel: context.read<ProfileCubit>().state.model,
-                didKitProvider: DIDKitProvider(),
+                vcService: SsiVcService(),
                 client: DioClient(
                   secureStorageProvider: secureStorageProvider,
                   dio: Dio(),
@@ -188,7 +188,7 @@ class App extends StatelessWidget {
                 dio: Dio(),
               ),
               credentialsCubit: context.read<CredentialsCubit>(),
-              didKitProvider: DIDKitProvider(),
+              vcService: SsiVcService(),
               secureStorageProvider: secureStorageProvider,
               profileCubit: context.read<ProfileCubit>(),
               walletCubit: context.read<WalletCubit>(),
@@ -243,7 +243,6 @@ class App extends StatelessWidget {
               beacon: Beacon(),
               walletConnectCubit: context.read<WalletConnectCubit>(),
               secureStorageProvider: secureStorageProvider,
-              didKitProvider: DIDKitProvider(),
               oidc4vc: Oidc4vciClientFactory.create(OIDC4VCIDraftType.final1),
               walletCubit: context.read<WalletCubit>(),
               enterpriseCubit: context.read<EnterpriseCubit>(),

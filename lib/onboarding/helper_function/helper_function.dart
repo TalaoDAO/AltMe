@@ -9,12 +9,10 @@ import 'package:altme/key_generator/key_generator.dart';
 import 'package:altme/matrix_notification/matrix_notification.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
-import 'package:did_kit/did_kit.dart';
 
 Future<void> generateAccount({
   required List<String> mnemonic,
   required KeyGenerator keyGenerator,
-  required DIDKitProvider didKitProvider,
   required HomeCubit homeCubit,
   required SplashCubit splashCubit,
   required AltmeChatSupportCubit altmeChatSupportCubit,

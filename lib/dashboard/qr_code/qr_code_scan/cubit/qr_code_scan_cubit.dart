@@ -22,7 +22,6 @@ import 'package:altme/wallet/cubit/wallet_cubit.dart';
 import 'package:beacon_flutter/beacon_flutter.dart';
 import 'package:bloc/bloc.dart';
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -48,7 +47,6 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
     required this.beacon,
     required this.walletConnectCubit,
     required this.secureStorageProvider,
-    required this.didKitProvider,
     required this.oidc4vc,
     required this.walletCubit,
     required this.enterpriseCubit,
@@ -65,7 +63,6 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
   final Beacon beacon;
   final WalletConnectCubit walletConnectCubit;
   final SecureStorageProvider secureStorageProvider;
-  final DIDKitProvider didKitProvider;
   OIDC4VCIClient oidc4vc;
   final WalletCubit walletCubit;
   final EnterpriseCubit enterpriseCubit;
@@ -686,7 +683,6 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
               }
               await initiateOIDC4VCCredentialIssuance(
                 credentialsCubit: credentialsCubit,
-                didKitProvider: didKitProvider,
                 qrCodeScanCubit: qrCodeScanCubit,
                 secureStorageProvider: getSecureStorage,
                 dioClient: client,
@@ -705,7 +701,6 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
 
     await initiateOIDC4VCCredentialIssuance(
       credentialsCubit: credentialsCubit,
-      didKitProvider: didKitProvider,
       qrCodeScanCubit: qrCodeScanCubit,
       secureStorageProvider: getSecureStorage,
       dioClient: client,
@@ -1527,7 +1522,6 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
 
         final authorizationUri = await getAuthorizationUriForIssuer(
           oidc4vcParameters: oidc4vcParameters,
-          didKitProvider: didKitProvider,
           selectedCredentials: selectedCredentials,
           scope: scope,
           clientId: clientId,

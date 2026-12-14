@@ -10,7 +10,6 @@ import 'package:altme/query_by_example/query_by_example.dart';
 import 'package:altme/scan/scan.dart';
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
 import 'package:beacon_flutter/beacon_flutter.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,8 +33,6 @@ class _MockBeacon extends Mock implements Beacon {}
 class _MockWalletConnectCubit extends Mock implements WalletConnectCubit {}
 
 class _MockSecureStorage extends Mock implements SecureStorageProvider {}
-
-class _MockDIDKitProvider extends Mock implements DIDKitProvider {}
 
 class _MockOIDC4VCIClient extends Mock implements OIDC4VCIClient {}
 
@@ -84,7 +81,6 @@ void main() {
       beacon: _MockBeacon(),
       walletConnectCubit: _MockWalletConnectCubit(),
       secureStorageProvider: _MockSecureStorage(),
-      didKitProvider: _MockDIDKitProvider(),
       oidc4vc: _MockOIDC4VCIClient(),
       walletCubit: _MockWalletCubit(),
       enterpriseCubit: _MockEnterpriseCubit(),

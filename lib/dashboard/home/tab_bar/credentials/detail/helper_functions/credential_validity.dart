@@ -1,13 +1,11 @@
-import 'dart:convert';
-
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/detail/helper_functions/verify_credential.dart';
 import 'package:altme/oidc4vc/helper_function/verify_encoded_data.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:oidc4vc/oidc4vc.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 /// The validity of [item]: its expiry first, then its status list and its
 /// signature. When the status cannot be fetched (offline, server down) it is
@@ -19,7 +17,7 @@ import 'package:oidc4vc/oidc4vc.dart';
 Future<CredentialStatus> credentialValidity({
   required CredentialModel item,
   required ProfileModel profileModel,
-  required DIDKitProvider didKitProvider,
+  required VcService vcService,
   required DioClient client,
   required JWTDecode jwtDecode,
   Dio? dio,
@@ -28,7 +26,7 @@ Future<CredentialStatus> credentialValidity({
     return await _CredentialValidity(
       item: item,
       profileModel: profileModel,
-      didKitProvider: didKitProvider,
+      vcService: vcService,
       client: client,
       jwtDecode: jwtDecode,
       dio: dio ?? Dio(),
@@ -46,7 +44,7 @@ class _CredentialValidity {
   _CredentialValidity({
     required this.item,
     required this.profileModel,
-    required this.didKitProvider,
+    required this.vcService,
     required this.client,
     required this.jwtDecode,
     required this.dio,
@@ -54,7 +52,7 @@ class _CredentialValidity {
 
   final CredentialModel item;
   final ProfileModel profileModel;
-  final DIDKitProvider didKitProvider;
+  final VcService vcService;
   final DioClient client;
   final JWTDecode jwtDecode;
   final Dio dio;
@@ -254,17 +252,10 @@ class _CredentialValidity {
   Future<CredentialStatus> _proofOfPurpose() async {
     if (item.data.isEmpty) return CredentialStatus.pending;
 
-    final vcStr = jsonEncode(item.data);
-    final optStr = jsonEncode({'proofPurpose': 'assertionMethod'});
-    final result = await didKitProvider.verifyCredential(vcStr, optStr);
-    final jsonResult = jsonDecode(result) as Map<String, dynamic>;
+    final result = await vcService.verifyCredential(item.data);
 
-    if ((jsonResult['warnings'] as List).isNotEmpty) {
-      return CredentialStatus.active;
-    }
-    if ((jsonResult['errors'] as List).isNotEmpty) {
-      return CredentialStatus.invalidStatus;
-    }
+    if (result.warnings.isNotEmpty) return CredentialStatus.active;
+    if (result.errors.isNotEmpty) return CredentialStatus.invalidStatus;
     return CredentialStatus.active;
   }
 }

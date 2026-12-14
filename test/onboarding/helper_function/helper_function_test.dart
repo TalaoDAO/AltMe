@@ -12,15 +12,15 @@ import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
-class MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class MockVcService extends Mock implements VcService {}
 
 class MockHomeCubit extends MockCubit<HomeState> implements HomeCubit {}
 
@@ -101,7 +101,7 @@ void main() {
 
   group('generateAccount', () {
     late KeyGenerator keyGenerator;
-    late MockDIDKitProvider didKitProvider;
+    late MockVcService vcService;
     late MockHomeCubit homeCubit;
     late MockWalletCubit walletCubit;
     late MockSplashCubit splashCubit;
@@ -116,7 +116,7 @@ void main() {
 
     setUp(() {
       keyGenerator = KeyGenerator();
-      didKitProvider = MockDIDKitProvider();
+      vcService = MockVcService();
       homeCubit = MockHomeCubit();
       walletCubit = MockWalletCubit();
       splashCubit = MockSplashCubit();
@@ -144,7 +144,7 @@ void main() {
       ).thenAnswer((_) async => Future<void>.value());
 
       profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: MockOIDC4VC(),
         secureStorageProvider: secureStorageProvider,
@@ -163,7 +163,6 @@ void main() {
       await generateAccount(
         mnemonic: mnemonicString.split(' '),
         keyGenerator: keyGenerator,
-        didKitProvider: didKitProvider,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
         splashCubit: splashCubit,
@@ -191,7 +190,6 @@ void main() {
       await generateAccount(
         mnemonic: mnemonicString.split(' '),
         keyGenerator: keyGenerator,
-        didKitProvider: didKitProvider,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
         splashCubit: splashCubit,
@@ -233,7 +231,6 @@ void main() {
       await generateAccount(
         mnemonic: mnemonicString.split(' '),
         keyGenerator: keyGenerator,
-        didKitProvider: didKitProvider,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
         splashCubit: splashCubit,

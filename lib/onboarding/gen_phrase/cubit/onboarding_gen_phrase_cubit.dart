@@ -8,7 +8,6 @@ import 'package:altme/matrix_notification/matrix_notification.dart';
 import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -19,7 +18,6 @@ part 'onboarding_gen_phrase_state.dart';
 class OnBoardingGenPhraseCubit extends Cubit<OnBoardingGenPhraseState> {
   OnBoardingGenPhraseCubit({
     required this.keyGenerator,
-    required this.didKitProvider,
     required this.homeCubit,
     required this.walletCubit,
     required this.splashCubit,
@@ -33,7 +31,6 @@ class OnBoardingGenPhraseCubit extends Cubit<OnBoardingGenPhraseState> {
   }) : super(const OnBoardingGenPhraseState());
 
   final KeyGenerator keyGenerator;
-  final DIDKitProvider didKitProvider;
 
   final HomeCubit homeCubit;
   final WalletCubit walletCubit;
@@ -54,7 +51,6 @@ class OnBoardingGenPhraseCubit extends Cubit<OnBoardingGenPhraseState> {
       await generateAccount(
         mnemonic: mnemonic,
         keyGenerator: keyGenerator,
-        didKitProvider: didKitProvider,
         homeCubit: homeCubit,
         splashCubit: splashCubit,
         altmeChatSupportCubit: altmeChatSupportCubit,

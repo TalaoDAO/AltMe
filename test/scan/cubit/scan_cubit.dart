@@ -4,18 +4,18 @@ import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/profile/profile.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:altme/wallet/cubit/wallet_cubit.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mockito/mockito.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 class MockDioClient extends Mock implements DioClient {}
 
 class MockCredentialsCubit extends Mock implements CredentialsCubit {}
 
-class MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class MockVcService extends Mock implements VcService {}
 
 class MockSecureStorageProvider extends Mock implements SecureStorageProvider {}
 
@@ -33,7 +33,7 @@ void main() {
   group('ScanCubit', () {
     late MockDioClient mockDioClient;
     late MockCredentialsCubit mockCredentialsCubit;
-    late MockDIDKitProvider mockDIDKitProvider;
+    late MockVcService mockVcService;
     late MockSecureStorageProvider mockSecureStorageProvider;
     late MockProfileCubit mockProfileCubit;
     late MockWalletCubit mockWalletCubit;
@@ -45,7 +45,7 @@ void main() {
     setUp(() {
       mockDioClient = MockDioClient();
       mockCredentialsCubit = MockCredentialsCubit();
-      mockDIDKitProvider = MockDIDKitProvider();
+      mockVcService = MockVcService();
       mockSecureStorageProvider = MockSecureStorageProvider();
       mockProfileCubit = MockProfileCubit();
       mockWalletCubit = MockWalletCubit();
@@ -56,7 +56,7 @@ void main() {
       scanCubit = ScanCubit(
         client: mockDioClient,
         credentialsCubit: mockCredentialsCubit,
-        didKitProvider: mockDIDKitProvider,
+        vcService: mockVcService,
         secureStorageProvider: mockSecureStorageProvider,
         profileCubit: mockProfileCubit,
         walletCubit: mockWalletCubit,

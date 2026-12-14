@@ -14,7 +14,6 @@ import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/splash/splash.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
@@ -22,10 +21,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockingjay/mockingjay.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 import '../../../helpers/helpers.dart';
 
-class MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class MockVcService extends Mock implements VcService {}
 
 class MockHomeCubit extends MockCubit<HomeState> implements HomeCubit {
   @override
@@ -111,9 +111,10 @@ void main() {
     registerFallbackValue(MockMessageHandler());
     registerFallbackValue(MockRoute());
     registerFallbackValue(Uri.parse('https://example.com'));
+    registerFallbackValue(<String, dynamic>{});
   });
 
-  late MockDIDKitProvider didKitProvider;
+  late MockVcService vcService;
   late KeyGenerator keyGenerator;
   late MockHomeCubit homeCubit;
   late MockWalletCubit walletCubit;
@@ -135,7 +136,7 @@ void main() {
 
   setUp(() {
     WidgetsFlutterBinding.ensureInitialized();
-    didKitProvider = MockDIDKitProvider();
+    vcService = MockVcService();
     keyGenerator = KeyGenerator();
     homeCubit = MockHomeCubit();
     walletCubit = MockWalletCubit();
@@ -218,19 +219,16 @@ void main() {
         ),
       ).thenAnswer((_) async => null);
       when(
-        () => didKitProvider.keyToDID(any(), any()),
+        () => vcService.didKey(any()),
       ).thenReturn('did:key:z6MkkCk2d3LN8qn6tWxR1qxibMCpp9E9vJVBrfv5djSk3F56');
       when(
-        () => didKitProvider.keyToVerificationMethod(any(), any()),
-      ).thenAnswer(
-        (_) async => 'did:key:z6MkkCk2d3LN8qn6tWxR1qxibMCpp9E9vJVBrfv5djSk3F56',
-      );
+        () => vcService.verificationMethod(any()),
+      ).thenReturn('did:key:z6MkkCk2d3LN8qn6tWxR1qxibMCpp9E9vJVBrfv5djSk3F56');
       await tester.pumpApp(
         MultiBlocProvider(
           providers: [
             BlocProvider<OnBoardingVerifyPhraseCubit>.value(
               value: OnBoardingVerifyPhraseCubit(
-                didKitProvider: didKitProvider,
                 keyGenerator: keyGenerator,
                 homeCubit: homeCubit,
                 walletCubit: walletCubit,
@@ -238,7 +236,7 @@ void main() {
                 altmeChatSupportCubit: altmeChatSupportCubit,
                 matrixNotificationCubit: matrixNotificationCubit,
                 profileCubit: ProfileCubit(
-                  didKitProvider: didKitProvider,
+                  vcService: vcService,
                   jwtDecode: JWTDecode(),
                   oidc4vc: oidc4vc,
                   secureStorageProvider: secureStorageProvider,
@@ -253,7 +251,6 @@ void main() {
             ),
             BlocProvider<OnBoardingVerifyPhraseCubit>.value(
               value: OnBoardingVerifyPhraseCubit(
-                didKitProvider: didKitProvider,
                 keyGenerator: keyGenerator,
                 homeCubit: homeCubit,
                 walletCubit: walletCubit,
@@ -261,7 +258,7 @@ void main() {
                 altmeChatSupportCubit: altmeChatSupportCubit,
                 matrixNotificationCubit: matrixNotificationCubit,
                 profileCubit: ProfileCubit(
-                  didKitProvider: didKitProvider,
+                  vcService: vcService,
                   jwtDecode: JWTDecode(),
                   oidc4vc: oidc4vc,
                   secureStorageProvider: secureStorageProvider,
@@ -288,7 +285,7 @@ void main() {
             BlocProvider<OnboardingCubit>.value(value: onboardingCubit),
             BlocProvider<ProfileCubit>.value(
               value: ProfileCubit(
-                didKitProvider: didKitProvider,
+                vcService: vcService,
                 jwtDecode: JWTDecode(),
                 oidc4vc: oidc4vc,
                 secureStorageProvider: secureStorageProvider,
@@ -302,7 +299,6 @@ void main() {
             mnemonic: const [],
             isFromOnboarding: true,
             onBoardingVerifyPhraseCubit: OnBoardingVerifyPhraseCubit(
-              didKitProvider: didKitProvider,
               keyGenerator: keyGenerator,
               homeCubit: homeCubit,
               walletCubit: walletCubit,
@@ -310,7 +306,7 @@ void main() {
               altmeChatSupportCubit: altmeChatSupportCubit,
               matrixNotificationCubit: matrixNotificationCubit,
               profileCubit: ProfileCubit(
-                didKitProvider: didKitProvider,
+                vcService: vcService,
                 jwtDecode: JWTDecode(),
                 oidc4vc: oidc4vc,
                 secureStorageProvider: secureStorageProvider,
@@ -332,7 +328,6 @@ void main() {
     testWidgets('renders UI correctly', (tester) async {
       when(() => flavorCubit.state).thenAnswer((_) => FlavorMode.development);
       final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -340,7 +335,7 @@ void main() {
         altmeChatSupportCubit: altmeChatSupportCubit,
         matrixNotificationCubit: matrixNotificationCubit,
         profileCubit: ProfileCubit(
-          didKitProvider: didKitProvider,
+          vcService: vcService,
           jwtDecode: JWTDecode(),
           oidc4vc: oidc4vc,
           secureStorageProvider: secureStorageProvider,
@@ -383,7 +378,6 @@ void main() {
         () => onboardingCubit.emitOnboardingProcessing(),
       ).thenAnswer((_) async {});
       final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -391,7 +385,7 @@ void main() {
         altmeChatSupportCubit: altmeChatSupportCubit,
         matrixNotificationCubit: matrixNotificationCubit,
         profileCubit: ProfileCubit(
-          didKitProvider: didKitProvider,
+          vcService: vcService,
           jwtDecode: JWTDecode(),
           oidc4vc: oidc4vc,
           secureStorageProvider: secureStorageProvider,
@@ -461,7 +455,6 @@ void main() {
           () => onboardingCubit.emitOnboardingProcessing(),
         ).thenAnswer((_) async {});
         final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
-          didKitProvider: didKitProvider,
           keyGenerator: keyGenerator,
           homeCubit: homeCubit,
           walletCubit: walletCubit,
@@ -469,7 +462,7 @@ void main() {
           altmeChatSupportCubit: altmeChatSupportCubit,
           matrixNotificationCubit: matrixNotificationCubit,
           profileCubit: ProfileCubit(
-            didKitProvider: didKitProvider,
+            vcService: vcService,
             jwtDecode: JWTDecode(),
             oidc4vc: oidc4vc,
             secureStorageProvider: secureStorageProvider,
@@ -536,7 +529,7 @@ void main() {
       ).thenThrow(Exception('Failed to set value'));
 
       final profileCubit = ProfileCubit(
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         jwtDecode: JWTDecode(),
         oidc4vc: oidc4vc,
         secureStorageProvider: secureStorageProvider,
@@ -546,7 +539,6 @@ void main() {
       );
 
       final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -606,7 +598,6 @@ void main() {
       when(() => flavorCubit.state).thenAnswer((_) => FlavorMode.production);
 
       final onBoardingVerifyPhraseCubit = OnBoardingVerifyPhraseCubit(
-        didKitProvider: didKitProvider,
         keyGenerator: keyGenerator,
         homeCubit: homeCubit,
         walletCubit: walletCubit,
@@ -614,7 +605,7 @@ void main() {
         altmeChatSupportCubit: altmeChatSupportCubit,
         matrixNotificationCubit: matrixNotificationCubit,
         profileCubit: ProfileCubit(
-          didKitProvider: didKitProvider,
+          vcService: vcService,
           jwtDecode: JWTDecode(),
           oidc4vc: oidc4vc,
           secureStorageProvider: secureStorageProvider,

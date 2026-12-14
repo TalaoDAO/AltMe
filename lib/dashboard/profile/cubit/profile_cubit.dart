@@ -11,7 +11,6 @@ import 'package:altme/oidc4vc/helper_function/credential_key_alias.dart';
 import 'package:altme/oidc4vc/model/oidc4vci_stack.dart';
 import 'package:altme/oidc4vc/model/oidc4vci_state.dart';
 import 'package:bloc/bloc.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:http/http.dart' as http;
@@ -23,6 +22,7 @@ import 'package:random_string/random_string.dart';
 
 import 'package:secure_storage/secure_storage.dart';
 import 'package:trusted_list/trusted_list.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 part 'profile_cubit.g.dart';
 
@@ -32,7 +32,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   ProfileCubit({
     required this.secureStorageProvider,
     required this.oidc4vc,
-    required this.didKitProvider,
+    required this.vcService,
     required this.langCubit,
     required this.jwtDecode,
     this.walletAttestationProvider,
@@ -47,7 +47,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   final SecureStorageProvider secureStorageProvider;
   OIDC4VCIClient oidc4vc;
-  final DIDKitProvider didKitProvider;
+  final VcService vcService;
   final LangCubit langCubit;
   final JWTDecode jwtDecode;
 

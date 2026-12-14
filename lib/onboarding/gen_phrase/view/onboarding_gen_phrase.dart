@@ -11,7 +11,6 @@ import 'package:altme/onboarding/onboarding.dart';
 import 'package:altme/splash/cubit/splash_cubit.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bip39/bip39.dart' as bip39;
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
@@ -28,7 +27,6 @@ class OnBoardingGenPhrasePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => OnBoardingGenPhraseCubit(
-        didKitProvider: DIDKitProvider(),
         keyGenerator: KeyGenerator(),
         homeCubit: context.read<HomeCubit>(),
         walletCubit: context.read<WalletCubit>(),

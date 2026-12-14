@@ -5,7 +5,6 @@ import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vc/helper_function/get_authorization_uri_for_issuer.dart';
 import 'package:altme/oidc4vc/model/oidc4vci_state.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -101,7 +100,6 @@ void main() {
     Future<Uri?> authorizationUri(IssuanceDecisions decisions) =>
         getAuthorizationUriForIssuer(
           oidc4vcParameters: parameters,
-          didKitProvider: DIDKitProvider(),
           selectedCredentials: const [_configurationId],
           scope: false,
           clientId: 'the-client',

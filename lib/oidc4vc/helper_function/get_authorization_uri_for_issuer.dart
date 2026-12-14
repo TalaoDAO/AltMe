@@ -5,14 +5,12 @@ import 'package:altme/app/shared/shared.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vc/helper_function/authorization_state.dart';
 import 'package:altme/oidc4vc/model/oidc4vci_state.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:uuid/uuid.dart';
 
 Future<Uri?> getAuthorizationUriForIssuer({
   required Oidc4vcParameters oidc4vcParameters,
-  required DIDKitProvider didKitProvider,
   required List<dynamic> selectedCredentials,
   required bool scope,
   required String? clientId,

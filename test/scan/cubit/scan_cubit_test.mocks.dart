@@ -18,7 +18,6 @@ import 'package:altme/oidc4vc/model/oidc4vci_state.dart' as _i21;
 import 'package:altme/wallet/wallet.dart' as _i10;
 import 'package:bloc/bloc.dart' as _i19;
 import 'package:did_kit/did_kit.dart' as _i6;
-import 'package:did_kit/src/didkit_interface.dart' as _i14;
 import 'package:dio/dio.dart' as _i4;
 import 'package:jwt_decode/jwt_decode.dart' as _i8;
 import 'package:logger/src/logger.dart' as _i2;
@@ -28,6 +27,7 @@ import 'package:oidc4vc/oidc4vc.dart' as _i9;
 import 'package:platform_p256_keys/platform_p256_keys.dart' as _i12;
 import 'package:secure_storage/secure_storage.dart' as _i3;
 import 'package:trusted_list/trusted_list.dart' as _i16;
+import 'package:vc_data_model/vc_data_model.dart' as _i23;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -123,12 +123,6 @@ class _FakeCredentialsState_13 extends _i1.SmartFake
     : super(parent, parentInvocation);
 }
 
-class _FakeDIDKitInterface_14 extends _i1.SmartFake
-    implements _i14.DIDKitInterface {
-  _FakeDIDKitInterface_14(Object parent, Invocation parentInvocation)
-    : super(parent, parentInvocation);
-}
-
 class _FakeLangCubit_15 extends _i1.SmartFake implements _i15.LangCubit {
   _FakeLangCubit_15(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
@@ -180,6 +174,11 @@ class _FakeOidc4vcParameters_23 extends _i1.SmartFake
 
 class _FakeResponse_24<T> extends _i1.SmartFake implements _i4.Response<T> {
   _FakeResponse_24(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeVcService_25 extends _i1.SmartFake implements _i23.VcService {
+  _FakeVcService_25(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -733,182 +732,165 @@ class MockCredentialsCubit extends _i1.Mock implements _i13.CredentialsCubit {
           as _i18.Future<void>);
 }
 
-/// A class which mocks [DIDKitProvider].
+/// A class which mocks [VcService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockDIDKitProvider extends _i1.Mock implements _i6.DIDKitProvider {
-  MockDIDKitProvider() {
+class MockVcService extends _i1.Mock implements _i23.VcService {
+  MockVcService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i14.DIDKitInterface get didKit =>
+  String didKey(Map<String, dynamic>? privateJwk) =>
       (super.noSuchMethod(
-            Invocation.getter(#didKit),
-            returnValue: _FakeDIDKitInterface_14(
-              this,
-              Invocation.getter(#didKit),
-            ),
-          )
-          as _i14.DIDKitInterface);
-
-  @override
-  String getVersion() =>
-      (super.noSuchMethod(
-            Invocation.method(#getVersion, []),
+            Invocation.method(#didKey, [privateJwk]),
             returnValue: _i20.dummyValue<String>(
               this,
-              Invocation.method(#getVersion, []),
+              Invocation.method(#didKey, [privateJwk]),
             ),
           )
           as String);
 
   @override
-  String generateEd25519Key() =>
+  String verificationMethod(Map<String, dynamic>? privateJwk) =>
       (super.noSuchMethod(
-            Invocation.method(#generateEd25519Key, []),
+            Invocation.method(#verificationMethod, [privateJwk]),
             returnValue: _i20.dummyValue<String>(
               this,
-              Invocation.method(#generateEd25519Key, []),
+              Invocation.method(#verificationMethod, [privateJwk]),
             ),
           )
           as String);
 
   @override
-  String keyToDID(String? methodName, String? key) =>
+  _i18.Future<Map<String, dynamic>> issueCredential(
+    Map<String, dynamic>? credential, {
+    required Map<String, dynamic>? privateJwk,
+    required String? verificationMethod,
+    String? proofPurpose = 'assertionMethod',
+    DateTime? created,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#keyToDID, [methodName, key]),
-            returnValue: _i20.dummyValue<String>(
-              this,
-              Invocation.method(#keyToDID, [methodName, key]),
+            Invocation.method(
+              #issueCredential,
+              [credential],
+              {
+                #privateJwk: privateJwk,
+                #verificationMethod: verificationMethod,
+                #proofPurpose: proofPurpose,
+                #created: created,
+              },
+            ),
+            returnValue: _i18.Future<Map<String, dynamic>>.value(
+              <String, dynamic>{},
             ),
           )
-          as String);
+          as _i18.Future<Map<String, dynamic>>);
 
   @override
-  _i18.Future<String> keyToVerificationMethod(
-    String? methodName,
-    String? key,
+  _i18.Future<Map<String, dynamic>> issuePresentation(
+    Map<String, dynamic>? presentation, {
+    required Map<String, dynamic>? privateJwk,
+    required String? verificationMethod,
+    String? proofPurpose = 'authentication',
+    String? challenge,
+    String? domain,
+    DateTime? created,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #issuePresentation,
+              [presentation],
+              {
+                #privateJwk: privateJwk,
+                #verificationMethod: verificationMethod,
+                #proofPurpose: proofPurpose,
+                #challenge: challenge,
+                #domain: domain,
+                #created: created,
+              },
+            ),
+            returnValue: _i18.Future<Map<String, dynamic>>.value(
+              <String, dynamic>{},
+            ),
+          )
+          as _i18.Future<Map<String, dynamic>>);
+
+  @override
+  _i18.Future<Map<String, dynamic>> didAuth({
+    required String? did,
+    required Map<String, dynamic>? privateJwk,
+    required String? verificationMethod,
+    String? proofPurpose = 'authentication',
+    String? challenge,
+    String? domain,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#didAuth, [], {
+              #did: did,
+              #privateJwk: privateJwk,
+              #verificationMethod: verificationMethod,
+              #proofPurpose: proofPurpose,
+              #challenge: challenge,
+              #domain: domain,
+            }),
+            returnValue: _i18.Future<Map<String, dynamic>>.value(
+              <String, dynamic>{},
+            ),
+          )
+          as _i18.Future<Map<String, dynamic>>);
+
+  @override
+  _i18.Future<_i23.VcVerification> verifyCredential(
+    Map<String, dynamic>? credential, {
+    String? proofPurpose = 'assertionMethod',
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #verifyCredential,
+              [credential],
+              {#proofPurpose: proofPurpose},
+            ),
+            returnValue: _i18.Future<_i23.VcVerification>.value(
+              const _i23.VcVerification(),
+            ),
+          )
+          as _i18.Future<_i23.VcVerification>);
+
+  @override
+  _i18.Future<_i23.VcVerification> verifyPresentation(
+    Map<String, dynamic>? presentation, {
+    String? proofPurpose = 'authentication',
+    String? challenge,
+    String? domain,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #verifyPresentation,
+              [presentation],
+              {
+                #proofPurpose: proofPurpose,
+                #challenge: challenge,
+                #domain: domain,
+              },
+            ),
+            returnValue: _i18.Future<_i23.VcVerification>.value(
+              const _i23.VcVerification(),
+            ),
+          )
+          as _i18.Future<_i23.VcVerification>);
+
+  @override
+  _i18.Future<_i23.VcVerification> verifyCredentialStatus(
+    Map<String, dynamic>? credential,
   ) =>
       (super.noSuchMethod(
-            Invocation.method(#keyToVerificationMethod, [methodName, key]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#keyToVerificationMethod, [methodName, key]),
-              ),
+            Invocation.method(#verifyCredentialStatus, [credential]),
+            returnValue: _i18.Future<_i23.VcVerification>.value(
+              const _i23.VcVerification(),
             ),
           )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> issueCredential(
-    String? credential,
-    String? options,
-    String? key,
-  ) =>
-      (super.noSuchMethod(
-            Invocation.method(#issueCredential, [credential, options, key]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#issueCredential, [credential, options, key]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> verifyCredential(String? credential, String? options) =>
-      (super.noSuchMethod(
-            Invocation.method(#verifyCredential, [credential, options]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#verifyCredential, [credential, options]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> issuePresentation(
-    String? presentation,
-    String? options,
-    String? key,
-  ) =>
-      (super.noSuchMethod(
-            Invocation.method(#issuePresentation, [presentation, options, key]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#issuePresentation, [
-                  presentation,
-                  options,
-                  key,
-                ]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> verifyPresentation(
-    String? presentation,
-    String? options,
-  ) =>
-      (super.noSuchMethod(
-            Invocation.method(#verifyPresentation, [presentation, options]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#verifyPresentation, [presentation, options]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> resolveDID(String? did, String? inputMetadata) =>
-      (super.noSuchMethod(
-            Invocation.method(#resolveDID, [did, inputMetadata]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#resolveDID, [did, inputMetadata]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> dereferenceDIDURL(
-    String? didUrl,
-    String? inputMetadata,
-  ) =>
-      (super.noSuchMethod(
-            Invocation.method(#dereferenceDIDURL, [didUrl, inputMetadata]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#dereferenceDIDURL, [didUrl, inputMetadata]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
-
-  @override
-  _i18.Future<String> didAuth(String? did, String? options, String? key) =>
-      (super.noSuchMethod(
-            Invocation.method(#didAuth, [did, options, key]),
-            returnValue: _i18.Future<String>.value(
-              _i20.dummyValue<String>(
-                this,
-                Invocation.method(#didAuth, [did, options, key]),
-              ),
-            ),
-          )
-          as _i18.Future<String>);
+          as _i18.Future<_i23.VcVerification>);
 }
 
 /// A class which mocks [SecureStorageProvider].
@@ -1006,15 +988,12 @@ class MockProfileCubit extends _i1.Mock implements _i5.ProfileCubit {
           as _i9.OIDC4VCIClient);
 
   @override
-  _i6.DIDKitProvider get didKitProvider =>
+  _i23.VcService get vcService =>
       (super.noSuchMethod(
-            Invocation.getter(#didKitProvider),
-            returnValue: _FakeDIDKitProvider_4(
-              this,
-              Invocation.getter(#didKitProvider),
-            ),
+            Invocation.getter(#vcService),
+            returnValue: _FakeVcService_25(this, Invocation.getter(#vcService)),
           )
-          as _i6.DIDKitProvider);
+          as _i23.VcService);
 
   @override
   _i15.LangCubit get langCubit =>
@@ -1563,6 +1542,14 @@ class MockOIDC4VCIClient extends _i1.Mock implements _i9.OIDC4VCIClient {
   MockOIDC4VCIClient() {
     _i1.throwOnMissingStub(this);
   }
+
+  @override
+  _i23.VcService get vcService =>
+      (super.noSuchMethod(
+            Invocation.getter(#vcService),
+            returnValue: _FakeVcService_25(this, Invocation.getter(#vcService)),
+          )
+          as _i23.VcService);
 
   @override
   _i9.OIDC4VCIDraftType get draftType =>

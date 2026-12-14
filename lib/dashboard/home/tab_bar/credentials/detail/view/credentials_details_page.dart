@@ -12,7 +12,6 @@ import 'package:altme/l10n/l10n.dart';
 import 'package:altme/ldp_vc/ldp_vc.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:altme/selective_disclosure/widget/display_selective_disclosure.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -20,6 +19,7 @@ import 'package:jwt_decode/jwt_decode.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:secure_storage/secure_storage.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 class CredentialsDetailsPage extends StatelessWidget {
   const CredentialsDetailsPage({
@@ -55,7 +55,7 @@ class CredentialsDetailsPage extends StatelessWidget {
       providers: [
         BlocProvider<CredentialDetailsCubit>(
           create: (context) => CredentialDetailsCubit(
-            didKitProvider: DIDKitProvider(),
+            vcService: SsiVcService(),
             secureStorageProvider: getSecureStorage,
             client: DioClient(
               secureStorageProvider: getSecureStorage,

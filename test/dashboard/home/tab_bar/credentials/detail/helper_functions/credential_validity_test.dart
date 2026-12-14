@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/detail/helper_functions/credential_validity.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,10 +12,11 @@ import 'package:jose_plus/jose.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 class _MockDioClient extends Mock implements DioClient {}
 
-class _MockDIDKitProvider extends Mock implements DIDKitProvider {}
+class _MockVcService extends Mock implements VcService {}
 
 const _issuer = 'https://status.example.com/statuslist';
 const _statusListUri = '$_issuer/1';
@@ -78,12 +78,13 @@ void main() {
   setUpAll(() {
     initSecureStorage;
     registerFallbackValue(Options());
+    registerFallbackValue(<String, dynamic>{});
   });
 
   late JsonWebKey statusListKey;
   late Dio dio;
   late _MockDioClient client;
-  late _MockDIDKitProvider didKitProvider;
+  late _MockVcService vcService;
   late ProfileModel profileModel;
 
   setUp(() {
@@ -107,10 +108,10 @@ void main() {
         }),
       );
     client = _MockDioClient();
-    didKitProvider = _MockDIDKitProvider();
+    vcService = _MockVcService();
     when(
-      () => didKitProvider.verifyCredential(any(), any()),
-    ).thenAnswer((_) async => '{"warnings": [], "errors": []}');
+      () => vcService.verifyCredential(any()),
+    ).thenAnswer((_) async => const VcVerification());
     // The security level is off: it must not stop the validity check.
     profileModel = ProfileModel.empty();
   });
@@ -131,7 +132,7 @@ void main() {
   Future<CredentialStatus> validity(CredentialModel item) => credentialValidity(
     item: item,
     profileModel: profileModel,
-    didKitProvider: didKitProvider,
+    vcService: vcService,
     client: client,
     jwtDecode: JWTDecode(),
     dio: dio,

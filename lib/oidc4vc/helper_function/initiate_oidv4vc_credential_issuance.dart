@@ -3,7 +3,6 @@ import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vc/model/oidc4vci_state.dart';
 
-import 'package:did_kit/did_kit.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 
 import 'package:secure_storage/secure_storage.dart';
@@ -11,7 +10,6 @@ import 'package:secure_storage/secure_storage.dart';
 Future<void> initiateOIDC4VCCredentialIssuance({
   required Oidc4vcParameters oidc4vcParameters,
   required QRCodeScanCubit qrCodeScanCubit,
-  required DIDKitProvider didKitProvider,
   required CredentialsCubit credentialsCubit,
   required ProfileCubit profileCubit,
   required SecureStorageProvider secureStorageProvider,

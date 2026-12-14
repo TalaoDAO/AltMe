@@ -6,7 +6,6 @@ import 'package:altme/app/app.dart';
 import 'package:altme/chat_room/chat_room.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:crypto/crypto.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/rendering.dart';
@@ -21,13 +20,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:secure_storage/secure_storage.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 typedef OnMessageCreated = Future<String> Function(Message);
 
 class MatrixChatImpl extends MatrixChatInterface {
   factory MatrixChatImpl() {
     _instance ??= MatrixChatImpl._(
-      didKitProvider: DIDKitProvider(),
+      vcService: SsiVcService(),
       dioClient: DioClient(secureStorageProvider: getSecureStorage, dio: Dio()),
       secureStorageProvider: getSecureStorage,
     );
@@ -35,14 +35,14 @@ class MatrixChatImpl extends MatrixChatInterface {
   }
 
   MatrixChatImpl._({
-    required this.didKitProvider,
+    required this.vcService,
     required this.dioClient,
     required this.secureStorageProvider,
   });
 
   static MatrixChatImpl? _instance;
 
-  final DIDKitProvider didKitProvider;
+  final VcService vcService;
   final DioClient dioClient;
   final SecureStorageProvider secureStorageProvider;
 
@@ -393,20 +393,15 @@ class MatrixChatImpl extends MatrixChatInterface {
     required String nonce,
     required String privateKey,
   }) async {
-    final options = <String, dynamic>{
-      'verificationMethod': kid,
-      'proofPurpose': 'authentication',
-      'challenge': nonce,
-      'domain': 'issuer.talao.co',
-    };
-
-    final String didAuth = await didKitProvider.didAuth(
-      did,
-      jsonEncode(options),
-      privateKey,
+    final didAuth = await vcService.didAuth(
+      did: did,
+      privateJwk: jsonDecode(privateKey) as Map<String, dynamic>,
+      verificationMethod: kid,
+      challenge: nonce,
+      domain: 'issuer.talao.co',
     );
 
-    return didAuth;
+    return jsonEncode(didAuth);
   }
 
   Future<String> _getNonce(String did) async {

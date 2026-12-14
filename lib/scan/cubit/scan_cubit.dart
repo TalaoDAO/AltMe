@@ -10,7 +10,6 @@ import 'package:altme/wallet/wallet.dart';
 
 import 'package:bloc/bloc.dart';
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -20,6 +19,7 @@ import 'package:oidc4vc/oidc4vc.dart';
 import 'package:secure_storage/secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 part 'scan_state.dart';
 
@@ -35,7 +35,7 @@ class ScanCubit extends Cubit<ScanState> {
   ScanCubit({
     required this.client,
     required this.credentialsCubit,
-    required this.didKitProvider,
+    required this.vcService,
     required this.secureStorageProvider,
     required this.profileCubit,
     required this.walletCubit,
@@ -46,7 +46,7 @@ class ScanCubit extends Cubit<ScanState> {
 
   final DioClient client;
   final CredentialsCubit credentialsCubit;
-  final DIDKitProvider didKitProvider;
+  final VcService vcService;
   final SecureStorageProvider secureStorageProvider;
   final ProfileCubit profileCubit;
   final WalletCubit walletCubit;
@@ -156,17 +156,14 @@ class ScanCubit extends Cubit<ScanState> {
 
         List<String> presentations = <String>[];
         if (credentialsToBePresented == null) {
-          final options = <String, dynamic>{
-            'verificationMethod': kid,
-            'proofPurpose': 'authentication',
-            'challenge': credentialModel.challenge ?? '',
-            'domain': credentialModel.domain ?? '',
-          };
-
-          final presentation = await didKitProvider.didAuth(
-            did,
-            jsonEncode(options),
-            privateKey,
+          final presentation = jsonEncode(
+            await vcService.didAuth(
+              did: did,
+              privateJwk: jsonDecode(privateKey) as Map<String, dynamic>,
+              verificationMethod: kid,
+              challenge: credentialModel.challenge ?? '',
+              domain: credentialModel.domain ?? '',
+            ),
           );
 
           presentations = List.of(presentations)..add(presentation);
@@ -177,26 +174,22 @@ class ScanCubit extends Cubit<ScanState> {
             /// proof is done with a creation date 20 seconds in the past to
             /// avoid proof check to fail because of time difference on server
 
-            final options = jsonEncode({
-              'verificationMethod': kid,
-              'proofPurpose': 'assertionMethod',
-              'challenge': credentialModel.challenge,
-              'domain': credentialModel.domain,
-              'created': DateTime.now()
-                  .subtract(const Duration(seconds: 20))
-                  .toUtc()
-                  .toIso8601String(),
-            });
-            final presentation = await didKitProvider.issuePresentation(
-              jsonEncode({
-                '@context': ['https://www.w3.org/2018/credentials/v1'],
-                'type': ['VerifiablePresentation'],
-                'id': presentationId,
-                'holder': did,
-                'verifiableCredential': item.data,
-              }),
-              options,
-              privateKey,
+            final presentation = jsonEncode(
+              await vcService.issuePresentation(
+                {
+                  '@context': ['https://www.w3.org/2018/credentials/v1'],
+                  'type': ['VerifiablePresentation'],
+                  'id': presentationId,
+                  'holder': did,
+                  'verifiableCredential': item.data,
+                },
+                privateJwk: jsonDecode(privateKey) as Map<String, dynamic>,
+                verificationMethod: kid,
+                proofPurpose: 'assertionMethod',
+                challenge: credentialModel.challenge,
+                domain: credentialModel.domain,
+                created: DateTime.now().subtract(const Duration(seconds: 20)),
+              ),
             );
             presentations = List.of(presentations)..add(presentation);
           }
@@ -235,25 +228,17 @@ class ScanCubit extends Cubit<ScanState> {
           /// not verifying credential for did:ebsi and did:web issuer
           log.i('verifying Credential');
 
-          final vcStr = jsonEncode(jsonCredential);
-          final optStr = jsonEncode({'proofPurpose': 'assertionMethod'});
-
-          final verification = await didKitProvider.verifyCredential(
-            vcStr,
-            optStr,
+          final verification = await vcService.verifyCredential(
+            jsonCredential as Map<String, dynamic>,
           );
 
-          log.i('[wallet/credential-offer/verify/vc] $vcStr');
-          log.i('[wallet/credential-offer/verify/options] $optStr');
+          log.i('[wallet/credential-offer/verify/vc] $jsonCredential');
           log.i('[wallet/credential-offer/verify/result] $verification');
 
-          final jsonVerification =
-              jsonDecode(verification) as Map<String, dynamic>;
-
-          if ((jsonVerification['warnings'] as List).isNotEmpty) {
+          if (verification.warnings.isNotEmpty) {
             log.w(
               'credential verification return warnings',
-              error: jsonVerification['warnings'],
+              error: verification.warnings,
             );
 
             emit(
@@ -266,12 +251,9 @@ class ScanCubit extends Cubit<ScanState> {
             );
           }
 
-          if ((jsonVerification['errors'] as List).isNotEmpty) {
-            log.w(
-              'failed to verify credential',
-              error: jsonVerification['errors'],
-            );
-            if (jsonVerification['errors'][0] != 'No applicable proof') {
+          if (verification.errors.isNotEmpty) {
+            log.w('failed to verify credential', error: verification.errors);
+            if (!verification.hasNoApplicableProof) {
               throw ResponseMessage(
                 message:
                     ResponseString.RESPONSE_STRING_FAILED_TO_VERIFY_CREDENTIAL,
@@ -356,29 +338,23 @@ class ScanCubit extends Cubit<ScanState> {
 
       /// proof is done with a creation date 20 seconds in the past to avoid
       /// proof check to fail because of time difference on server
-      final options = jsonEncode({
-        'verificationMethod': kid,
-        'proofPurpose': 'authentication',
-        'challenge': challenge,
-        'domain': domain,
-        'created': DateTime.now()
-            .subtract(const Duration(seconds: 20))
-            .toUtc()
-            .toIso8601String(),
-      });
-
-      final presentation = await didKitProvider.issuePresentation(
-        jsonEncode({
-          '@context': ['https://www.w3.org/2018/credentials/v1'],
-          'type': ['VerifiablePresentation'],
-          'id': presentationId,
-          'holder': did,
-          'verifiableCredential': credentialsToBePresented.length == 1
-              ? credentialsToBePresented.first.data
-              : credentialsToBePresented.map((c) => c.data).toList(),
-        }),
-        options,
-        privateKey,
+      final presentation = jsonEncode(
+        await vcService.issuePresentation(
+          {
+            '@context': ['https://www.w3.org/2018/credentials/v1'],
+            'type': ['VerifiablePresentation'],
+            'id': presentationId,
+            'holder': did,
+            'verifiableCredential': credentialsToBePresented.length == 1
+                ? credentialsToBePresented.first.data
+                : credentialsToBePresented.map((c) => c.data).toList(),
+          },
+          privateJwk: jsonDecode(privateKey) as Map<String, dynamic>,
+          verificationMethod: kid,
+          challenge: challenge,
+          domain: domain,
+          created: DateTime.now().subtract(const Duration(seconds: 20)),
+        ),
       );
 
       log.i('presentation $presentation');
@@ -461,15 +437,14 @@ class ScanCubit extends Cubit<ScanState> {
         didKeyType: didKeyType,
       );
 
-      final presentation = await didKitProvider.didAuth(
-        did,
-        jsonEncode({
-          'verificationMethod': kid,
-          'proofPurpose': 'authentication',
-          'challenge': challenge,
-          'domain': domain,
-        }),
-        privateKey,
+      final presentation = jsonEncode(
+        await vcService.didAuth(
+          did: did,
+          privateJwk: jsonDecode(privateKey) as Map<String, dynamic>,
+          verificationMethod: kid,
+          challenge: challenge,
+          domain: domain,
+        ),
       );
       final dynamic credential = await client.post(
         uri.toString(),
@@ -930,22 +905,9 @@ class ScanCubit extends Cubit<ScanState> {
 
       return vpToken;
     } else if (formatFromPresentationSubmission == VCFormatType.ldpVc) {
-      /// proof is done with a creation date 20 seconds in the past to avoid
-      /// proof check to fail because of time difference on server
-      final options = jsonEncode({
-        'verificationMethod': kid,
-        'proofPurpose': 'authentication',
-        'challenge': nonce,
-        'domain': clientId,
-        'created': DateTime.now()
-            .subtract(const Duration(seconds: 20))
-            .toUtc()
-            .toIso8601String(),
-      });
-
       final presentationId = 'urn:uuid:${const Uuid().v4()}';
-      final vpToken = await didKitProvider.issuePresentation(
-        jsonEncode({
+      final vpToken = await vcService.issuePresentation(
+        {
           '@context': ['https://www.w3.org/2018/credentials/v1'],
           'type': ['VerifiablePresentation'],
           'holder': did,
@@ -953,11 +915,17 @@ class ScanCubit extends Cubit<ScanState> {
           'verifiableCredential': credentialsToBePresented
               .map((c) => c.data)
               .toList(),
-        }),
-        options,
-        privateKey,
+        },
+        privateJwk: jsonDecode(privateKey) as Map<String, dynamic>,
+        verificationMethod: kid,
+        challenge: nonce,
+        domain: clientId,
+
+        /// proof is done with a creation date 20 seconds in the past to avoid
+        /// proof check to fail because of time difference on server
+        created: DateTime.now().subtract(const Duration(seconds: 20)),
       );
-      return vpToken;
+      return jsonEncode(vpToken);
     } else {
       throw ResponseMessage(
         data: {
