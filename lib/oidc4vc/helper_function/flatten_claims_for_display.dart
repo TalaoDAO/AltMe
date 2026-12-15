@@ -180,7 +180,15 @@ List<ClaimEntry> buildTranslatedClaims({
     if (value is Map && hasListedChildren(path)) {
       entries.add(ClaimEntry(label: labelOf(path), value: '', depth: depth));
     } else {
-      entries.addAll(_nestedRows(labelOf(path), value, depth));
+      entries.addAll(
+        claimRows(
+          label: labelOf(path),
+          value: value,
+          path: path,
+          depth: depth,
+          labelOf: labelOf,
+        ),
+      );
     }
   }
 
@@ -208,51 +216,74 @@ dynamic _valueAtPath(dynamic data, List<dynamic> path) {
 }
 
 /// The rows of the top-level claims of [data], but those in
-/// [excludeTopLevel], each nested claim below its parent (see [_nestedRows]).
+/// [excludeTopLevel], each nested claim below its parent (see [claimRows]).
 List<ClaimEntry> _flatten(
   Map<String, dynamic> data, {
   Set<String> excludeTopLevel = const {},
 }) => [
   for (final MapEntry(:key, :value) in data.entries)
     if (!excludeTopLevel.contains(key))
-      ..._nestedRows(key, value, 0, labelOf: (key) => key.toString()),
+      ...claimRows(
+        label: key,
+        value: value,
+        path: [key],
+        labelOf: (path) => path.last.toString(),
+      ),
 ];
 
-/// The rows of one claim at [depth]: a plain value in one row; a list of
-/// plain values joined in one row; an object, or a list of objects, as a
-/// row with its name only, then its members one level in, labelled by
-/// [labelOf] (by default `place_of_birth` → `Place Of Birth`).
-List<ClaimEntry> _nestedRows(
-  String label,
-  dynamic value,
-  int depth, {
-  String Function(dynamic key) labelOf = _readableKey,
+/// The rows of one claim, never its JSON: a plain value in one row; a list
+/// of plain values joined in one row; an object, or a list of objects, as a
+/// row with its [label] only, then its members one level in.
+///
+/// [path] is where the claim is, from the credential's root: a member at
+/// `[...path, key]` is labelled by [labelOf] (by default its key made
+/// readable, `place_of_birth` → `Place Of Birth`), an item of a list by its
+/// position from 1. [format] says how a plain value reads (by default its
+/// `toString`).
+List<ClaimEntry> claimRows({
+  required String label,
+  required Object? value,
+  List<dynamic> path = const [],
+  int depth = 0,
+  String Function(List<dynamic> path)? labelOf,
+  String Function(Object value)? format,
 }) {
-  if (value == null) return const [];
-  if (value is Map) {
-    return [
-      ClaimEntry(label: label, value: '', depth: depth),
-      for (final MapEntry(:key, :value) in value.entries)
-        ..._nestedRows(labelOf(key), value, depth + 1, labelOf: labelOf),
-    ];
-  }
-  if (value is List) {
-    if (value.every((item) => item is! Map && item is! List)) {
+  final labelAt = labelOf ?? (path) => _readableKey(path.last);
+  final text = format ?? (value) => value.toString();
+  List<ClaimEntry> rows(
+    String label,
+    Object? value,
+    List<dynamic> path,
+    int depth,
+  ) {
+    if (value == null) return const [];
+    if (value is Map) {
       return [
-        ClaimEntry(
-          label: label,
-          value: value.where((item) => item != null).join(', '),
-          depth: depth,
-        ),
+        ClaimEntry(label: label, value: '', depth: depth),
+        for (final MapEntry(:key, :value) in value.entries)
+          ...rows(labelAt([...path, key]), value, [...path, key], depth + 1),
       ];
     }
-    return [
-      ClaimEntry(label: label, value: '', depth: depth),
-      for (var i = 0; i < value.length; i++)
-        ..._nestedRows('${i + 1}', value[i], depth + 1, labelOf: labelOf),
-    ];
+    if (value is List) {
+      if (value.every((item) => item is! Map && item is! List)) {
+        return [
+          ClaimEntry(
+            label: label,
+            value: value.whereType<Object>().map(text).join(', '),
+            depth: depth,
+          ),
+        ];
+      }
+      return [
+        ClaimEntry(label: label, value: '', depth: depth),
+        for (var i = 0; i < value.length; i++)
+          ...rows('${i + 1}', value[i], [...path, i], depth + 1),
+      ];
+    }
+    return [ClaimEntry(label: label, value: text(value), depth: depth)];
   }
-  return [ClaimEntry(label: label, value: value.toString(), depth: depth)];
+
+  return rows(label, value, path, depth);
 }
 
 /// `place_of_birth` → `Place Of Birth`: the label of a claim the issuer
@@ -266,10 +297,12 @@ String _readableKey(dynamic key) => key == null
           .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
           .join(' ');
 
+/// Whether the claim path [a] of the metadata names [b]: a `null` in [a],
+/// every item of a list, names any position.
 bool _samePath(List<dynamic> a, List<dynamic> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
+    if (a[i] != b[i] && !(a[i] == null && b[i] is int)) return false;
   }
   return true;
 }

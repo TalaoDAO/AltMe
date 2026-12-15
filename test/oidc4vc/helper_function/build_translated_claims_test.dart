@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
+import 'package:altme/oidc4vc/widget/claim_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -129,6 +130,89 @@ void main() {
 
         expect(rows(mdoc), [('Family Name', 'Doe', 0)]);
       });
+
+      test('name the members of the items of a list from the metadata', () {
+        final credential = pid.copyWith(
+          data: {
+            'nationalities': [
+              {'country_code': 'GR'},
+              {'country_code': 'FR'},
+            ],
+          },
+          credentialSupported: {
+            'claims': [
+              claim(['nationalities'], 'Nationalities'),
+              claim(['nationalities', null, 'country_code'], 'Country'),
+            ],
+          },
+        );
+
+        expect(rows(credential), [
+          ('Nationalities', '', 0),
+          ('1', '', 1),
+          ('Country', 'GR', 2),
+          ('2', '', 1),
+          ('Country', 'FR', 2),
+        ]);
+      });
+    });
+  });
+
+  group('claimRows', () {
+    List<(String, String, int)> rows(List<ClaimEntry> entries) => [
+      for (final c in entries) (c.label, c.value, c.depth),
+    ];
+
+    test('show a plain value in one row', () {
+      expect(rows(claimRows(label: 'Family Name', value: 'Doe')), [
+        ('Family Name', 'Doe', 0),
+      ]);
+    });
+
+    test('never show an object or a list as JSON', () {
+      expect(
+        rows(
+          claimRows(
+            label: 'Place of Birth',
+            value: {
+              'locality': 'Athens',
+              'region': null,
+              'codes': ['GR', 'EL'],
+              'history': [
+                {'year': 2000},
+              ],
+            },
+          ),
+        ),
+        [
+          ('Place of Birth', '', 0),
+          ('Locality', 'Athens', 1),
+          // A missing member has no row.
+          ('Codes', 'GR, EL', 1),
+          ('History', '', 1),
+          ('1', '', 2),
+          ('Year', '2000', 3),
+        ],
+      );
+    });
+
+    test('label members by their path and format plain values', () {
+      final paths = <List<dynamic>>[];
+      final entries = claimRows(
+        label: 'Address',
+        value: {'verified': true},
+        path: ['address'],
+        labelOf: (path) {
+          paths.add(path);
+          return 'Checked';
+        },
+        format: (value) => value == true ? 'Yes' : '$value',
+      );
+
+      expect(paths, [
+        ['address', 'verified'],
+      ]);
+      expect(rows(entries), [('Address', '', 0), ('Checked', 'Yes', 1)]);
     });
   });
 }

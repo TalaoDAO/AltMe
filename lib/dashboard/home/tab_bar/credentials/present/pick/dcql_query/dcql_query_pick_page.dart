@@ -10,8 +10,8 @@ import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summ
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
+import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
 import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
-import 'package:altme/oidc4vc/widget/claim_list.dart';
 import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
@@ -502,6 +502,8 @@ class _DcqlQueryFailureView extends StatelessWidget {
 bool _pathEquals(List<dynamic> first, List<dynamic> second) {
   if (first.length != second.length) return false;
   for (var i = 0; i < first.length; i++) {
+    // A null in the metadata's path, every item of a list, names any one.
+    if (first[i] == null && second[i] is int) continue;
     if (first[i]?.toString() != second[i]?.toString()) return false;
   }
   return true;
@@ -680,9 +682,6 @@ class _CredentialTile extends StatelessWidget {
   final bool? selected;
   final VoidCallback? onSelected;
 
-  static String _valueLabel(dynamic value) =>
-      value is Map || value is List ? jsonEncode(value) : value.toString();
-
   @override
   Widget build(BuildContext context) {
     final languageCode = context.read<LangCubit>().state.locale.languageCode;
@@ -703,9 +702,14 @@ class _CredentialTile extends StatelessWidget {
           title: context.l10n.sharedDataTitle,
           claims: [
             for (final path in requestedPaths)
-              ClaimEntry(
+              // An object or a list is not shown as JSON: its members follow
+              // its row, one level in, as on the screen adding the card.
+              ...claimRows(
                 label: _translatedTitle(credentialModel, path, languageCode),
-                value: _valueLabel(credential.getValueByPath(path) ?? '—'),
+                value: credential.getValueByPath(path) ?? '—',
+                path: path,
+                labelOf: (path) =>
+                    _translatedTitle(credentialModel, path, languageCode),
               ),
           ],
         ),

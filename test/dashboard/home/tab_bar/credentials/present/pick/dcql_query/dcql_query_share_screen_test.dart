@@ -384,6 +384,59 @@ void main() {
       );
     });
 
+    testWidgets('shows an object or a list claim as rows, not as JSON', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        buildSubject(
+          query: const {
+            'id': 'mdl',
+            'format': 'mso_mdoc',
+            'meta': {'doctype_value': mdlDocType},
+            'claims': [
+              {
+                'path': [mdlNameSpace, 'driving_privileges'],
+              },
+            ],
+          },
+          stored: [
+            await _mdl(
+              elements: {
+                'family_name': 'Doe',
+                'driving_privileges': [
+                  {'vehicle_category_code': 'A'},
+                  {'vehicle_category_code': 'B'},
+                ],
+              },
+            ),
+          ],
+        ),
+      );
+
+      final rows = find.byType(ClaimRows);
+      expect(
+        find.descendant(of: rows, matching: find.text('Driving Privileges')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows, matching: find.text('Vehicle Category Code')),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(of: rows, matching: find.text('A')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows, matching: find.text('B')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: rows, matching: find.textContaining('{')),
+        findsNothing,
+      );
+    });
+
     testWidgets('puts the check box of the acceptance screen at the end of '
         'the card, with several candidates', (tester) async {
       await pump(

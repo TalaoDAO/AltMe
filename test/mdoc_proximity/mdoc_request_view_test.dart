@@ -219,6 +219,38 @@ void main() {
       expect(find.text('—'), findsOneWidget);
     });
 
+    testWidgets('shows an object element as rows, not as JSON', (tester) async {
+      final withPlaceOfBirth = mdoc('pid', eudiPidDocType, {
+        eudiPidDocType: {
+          'place_of_birth': {'locality': 'Athens', 'country': 'GR'},
+          'nationality': ['GR', 'FR'],
+        },
+      });
+      await pump(
+        tester,
+        candidates: {
+          eudiPidDocType: [withPlaceOfBirth],
+        },
+        requested: const [
+          ProximityDocumentRequest(
+            docType: eudiPidDocType,
+            nameSpaces: {
+              eudiPidDocType: {'place_of_birth': true, 'nationality': false},
+            },
+          ),
+        ],
+      );
+
+      expect(find.textContaining('{'), findsNothing);
+      expect(find.textContaining('['), findsNothing);
+      expect(find.text('Locality'), findsOneWidget);
+      expect(find.text('Athens'), findsOneWidget);
+      expect(find.text('Country'), findsOneWidget);
+      expect(find.text('GR, FR'), findsOneWidget);
+      // Said once, under the element's own row.
+      expect(find.text('Kept by the reader'), findsOneWidget);
+    });
+
     testWidgets('says which elements the reader will keep', (tester) async {
       await pump(
         tester,

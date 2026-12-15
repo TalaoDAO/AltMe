@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summary_card.dart';
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
+import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
 import 'package:altme/oidc4vc/widget/claim_list.dart';
 import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:material_ui/material_ui.dart';
@@ -191,13 +190,13 @@ class _CandidateCard extends StatelessWidget {
           claims: [
             for (final ns in document.nameSpaces.entries)
               for (final element in ns.value.entries)
-                ClaimEntry(
+                ..._rows(
                   label: credential.mdocLabel(
                     ns.key,
                     element.key,
                     languageCode,
                   ),
-                  value: _display(credential.mdocValue(ns.key, element.key)),
+                  value: credential.mdocValue(ns.key, element.key),
                   note: element.value ? l10n.mdocProximityWillRetain : null,
                 ),
           ],
@@ -206,12 +205,20 @@ class _CandidateCard extends StatelessWidget {
     );
   }
 
-  /// How [value] reads; a `data:` image URI is shown as the picture.
-  static String _display(Object? value) => switch (value) {
-    null => '—',
-    Map<dynamic, dynamic>() || List<dynamic>() => jsonEncode(value),
-    _ => value.toString(),
-  };
+  /// The rows of one element: an object or a list is not shown as JSON, its
+  /// members follow its row, one level in. [note] is said under the
+  /// element's own row.
+  static List<ClaimEntry> _rows({
+    required String label,
+    required Object? value,
+    String? note,
+  }) {
+    final rows = claimRows(label: label, value: value ?? '—');
+    return [
+      ClaimEntry(label: rows.first.label, value: rows.first.value, note: note),
+      ...rows.skip(1),
+    ];
+  }
 }
 
 /// A requested document the wallet holds no attestation for.
