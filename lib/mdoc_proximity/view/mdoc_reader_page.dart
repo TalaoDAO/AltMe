@@ -13,6 +13,7 @@ import 'package:altme/mdoc_proximity/helpers/reader_credential_model.dart';
 import 'package:altme/mdoc_proximity/helpers/reader_issuer.dart';
 import 'package:altme/mdoc_proximity/helpers/reader_trusted_roots.dart';
 import 'package:altme/mdoc_proximity/widgets/proximity_message.dart';
+import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
 import 'package:altme/oidc4vc/widget/claim_list.dart';
 import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:altme/selective_disclosure/selective_disclosure.dart';
@@ -391,14 +392,15 @@ class _DocumentCard extends StatelessWidget {
             for (final nameSpace in document.nameSpaces.entries)
               for (final element in nameSpace.value.entries)
                 if (!isPortrait(nameSpace.key, element.key))
-                  ClaimEntry(
+                  ..._rows(
+                    l10n,
                     label: _label(
                       credentialModel,
                       nameSpace.key,
                       element.key,
                       languageCode,
                     ),
-                    value: _valueText(l10n, readerDisplayValue(element.value)),
+                    value: readerDisplayValue(element.value),
                   ),
           ],
         ),
@@ -475,15 +477,31 @@ String _label(
   return label == element ? readerElementLabel(element) : label;
 }
 
-/// How a received element reads; a `data:` image URI is shown as the picture.
+/// The rows of a received element: an object or a list is not shown as
+/// JSON, its members follow its row, one level in.
+List<ClaimEntry> _rows(
+  AppLocalizations l10n, {
+  required String label,
+  required Object? value,
+}) => _isBytes(value)
+    ? [ClaimEntry(label: label, value: _valueText(l10n, value))]
+    : claimRows(
+        label: label,
+        value: value ?? '—',
+        format: (value) => _valueText(l10n, value),
+      );
+
+/// A byte string that is not an image.
+bool _isBytes(Object? value) =>
+    value is List &&
+    value.length >= 16 &&
+    value.every((byte) => byte is int && byte >= 0 && byte <= 255);
+
+/// How a received plain value reads; a `data:` image URI is shown as the
+/// picture.
 String _valueText(AppLocalizations l10n, Object? value) => switch (value) {
   true => l10n.yes,
   false => l10n.no,
-  // A byte string that is not an image.
-  final List<dynamic> bytes
-      when bytes.length >= 16 &&
-          bytes.every((byte) => byte is int && byte >= 0 && byte <= 255) =>
-    '${bytes.length} bytes',
-  Map<dynamic, dynamic>() || List<dynamic>() => jsonEncode(value),
+  final List<dynamic> bytes when _isBytes(bytes) => '${bytes.length} bytes',
   _ => '$value',
 };
