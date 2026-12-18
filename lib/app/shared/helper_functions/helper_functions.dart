@@ -2207,38 +2207,42 @@ Future<Map<String, dynamic>?> checkX509({
     final seq = asn1lib.ASN1Sequence.fromBytes(decoded);
     final cert = x509.X509Certificate.fromAsn1(seq);
 
-    final extensions = cert.tbsCertificate.extensions;
-
-    if (extensions == null) {
-      throw ResponseMessage(
-        data: {
-          'error': 'invalid_format',
-          'error_description': 'x509_san_dns scheme error',
-        },
-      );
-    }
-
-    // By OID, not by name: x509_plus's ObjectIdentifier.name throws on the
-    // extensions it has no name for.
-    const subjectAltName = x509.ObjectIdentifier([2, 5, 29, 17]);
-    final extension = extensions
-        .where((x509.Extension element) => element.extnId == subjectAltName)
-        .firstOrNull;
-
-    if (extension == null) {
-      throw ResponseMessage(
-        data: {
-          'error': 'invalid_format',
-          'error_description': 'x509_san_dns scheme error',
-        },
-      );
-    }
-
-    final extnValue = extension.extnValue.toString();
-
     /// clientId is an url. string domain is the domain from this url
     final domain = clientId;
+    // Only the x509_san_dns client_id scheme names a domain the certificate's
+    // subjectAltName must hold. A credential's issuer certificate, checked
+    // with no clientId, needs no SAN: with x5c, the SD-JWT VC issuer is the
+    // subject of the certificate (draft-ietf-oauth-sd-jwt-vc §2.5).
     if (domain != '') {
+      final extensions = cert.tbsCertificate.extensions;
+
+      if (extensions == null) {
+        throw ResponseMessage(
+          data: {
+            'error': 'invalid_format',
+            'error_description': 'x509_san_dns scheme error',
+          },
+        );
+      }
+
+      // By OID, not by name: x509_plus's ObjectIdentifier.name throws on the
+      // extensions it has no name for.
+      const subjectAltName = x509.ObjectIdentifier([2, 5, 29, 17]);
+      final extension = extensions
+          .where((x509.Extension element) => element.extnId == subjectAltName)
+          .firstOrNull;
+
+      if (extension == null) {
+        throw ResponseMessage(
+          data: {
+            'error': 'invalid_format',
+            'error_description': 'x509_san_dns scheme error',
+          },
+        );
+      }
+
+      final extnValue = extension.extnValue.toString();
+
       /// valid domains is the list from the extnValue in which DNS: prefix
       /// is removed. scheme like http:// or https:// is also removed
       final validDomains = extnValue
