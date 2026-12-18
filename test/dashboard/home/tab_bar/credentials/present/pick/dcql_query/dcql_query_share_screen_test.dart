@@ -476,6 +476,42 @@ void main() {
       expect(checked(1), isFalse);
     });
 
+    testWidgets('checks every candidate of a query with multiple: true, and '
+        'keeps at least one', (tester) async {
+      await pump(
+        tester,
+        buildSubject(
+          query: {..._sdJwtQuery, 'multiple': true},
+          stored: [
+            _qesAttestation(id: 'a'),
+            _qesAttestation(id: 'b'),
+          ],
+        ),
+      );
+
+      final marks = find.byType(SelectionCheckBox);
+      bool checked(int index) =>
+          tester.widget<SelectionCheckBox>(marks.at(index)).checked;
+      expect(marks, findsNWidgets(2));
+      expect(checked(0), isTrue);
+      expect(checked(1), isTrue);
+
+      await tester.tap(marks.first);
+      await tester.pumpAndSettle();
+      expect(checked(0), isFalse);
+      expect(checked(1), isTrue);
+
+      // The last checked candidate stays checked.
+      await tester.tap(marks.last);
+      await tester.pumpAndSettle();
+      expect(checked(1), isTrue);
+
+      await tester.tap(marks.first);
+      await tester.pumpAndSettle();
+      expect(checked(0), isTrue);
+      expect(checked(1), isTrue);
+    });
+
     testWidgets('has no check box with a single candidate', (tester) async {
       await pump(
         tester,

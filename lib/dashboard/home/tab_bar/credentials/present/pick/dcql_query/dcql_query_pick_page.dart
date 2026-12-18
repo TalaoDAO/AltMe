@@ -144,9 +144,9 @@ class _DcqlQueryOfferPickViewState extends State<DcqlQueryOfferPickView> {
   /// the user has gone through.
   int _reviewsSeen = 0;
 
-  /// The match the user picked for each credential query, by query id and
-  /// index in its list of matches. The first match when absent.
-  final _selection = <String, int>{};
+  /// The matches the user picked for each credential query, by query id and
+  /// index in its list of matches. See [selectedMatchIndexes] when absent.
+  var _selection = <String, Set<int>>{};
 
   @override
   Widget build(BuildContext context) {
@@ -267,8 +267,14 @@ class _DcqlQueryOfferPickViewState extends State<DcqlQueryOfferPickView> {
               packageFormatCredentials: packageFormatCredentials,
               candidates: candidates,
               selection: _selection,
-              onSelected: (queryId, index) =>
-                  setState(() => _selection[queryId] = index),
+              onSelected: (queryId, index) => setState(
+                () => _selection = toggleMatch(
+                  matches,
+                  _selection,
+                  queryId,
+                  index,
+                ),
+              ),
             ),
           ],
         ),
@@ -561,9 +567,9 @@ class VerifiableCredentialsColumn extends StatelessWidget {
   final List<DigitalCredential> packageFormatCredentials;
   final List<CredentialModel> candidates;
 
-  /// The match picked for each credential query, by query id and index in
-  /// its matches. The first match when absent.
-  final Map<String, int> selection;
+  /// The matches picked for each credential query, by query id and index in
+  /// its matches. See [selectedMatchIndexes] when absent.
+  final Map<String, Set<int>> selection;
 
   /// Called with the query id and the index of the match the user taps,
   /// when a query matches several credentials.
@@ -636,6 +642,8 @@ class VerifiableCredentialsColumn extends StatelessWidget {
           ),
         for (final entry in entries) ...[
           for (final (index, credential) in entry.value.indexed)
+            // A query with `multiple: true` takes several of its matches,
+            // check boxes; any other takes one, a choice among them.
             _CredentialTile(
               credentialModel:
                   candidates[packageFormatCredentials.indexOf(
@@ -653,7 +661,12 @@ class VerifiableCredentialsColumn extends StatelessWidget {
               // several.
               selected: entry.value.length < 2
                   ? null
-                  : (selection[entry.key] ?? 0) == index,
+                  : selectedMatchIndexes(
+                      result,
+                      selection,
+                      entry.key,
+                    ).contains(index),
+              exclusive: !acceptsMultiple(result.query, entry.key),
               onSelected: () => onSelected?.call(entry.key, index),
             ),
         ],
@@ -670,6 +683,7 @@ class _CredentialTile extends StatelessWidget {
     required this.credential,
     required this.requestedPaths,
     this.selected,
+    this.exclusive = true,
     this.onSelected,
   });
 
@@ -680,6 +694,9 @@ class _CredentialTile extends StatelessWidget {
   /// Whether the user picked this match, when its query has several. `null`
   /// when there is nothing to pick.
   final bool? selected;
+
+  /// Whether picking this match leaves out the query's other matches.
+  final bool exclusive;
   final VoidCallback? onSelected;
 
   @override
@@ -696,7 +713,10 @@ class _CredentialTile extends StatelessWidget {
           onTap: selected == null ? null : onSelected,
           trailing: selected == null
               ? null
-              : CredentialSelectionMark(selected: selected!),
+              : CredentialSelectionMark(
+                  selected: selected!,
+                  exclusive: exclusive,
+                ),
         ),
         ClaimRows(
           title: context.l10n.sharedDataTitle,
