@@ -265,7 +265,7 @@ void main() {
       await pumpHome(
         tester,
         BlocProvider(
-          create: (_) => Oidc4vcCredentialPickCubit(),
+          create: (_) => Oidc4vcCredentialPickCubit(itemCount: 1),
           child: Oidc4vcCredentialPickView(
             items: [
               CredentialAcceptanceItem(
