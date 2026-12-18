@@ -122,10 +122,15 @@ Future<String> getWalletAttestationData({
         final newStatusList = payload['status_list'];
         if (newStatusList != null && newStatusList is Map<String, dynamic>) {
           final lst = newStatusList['lst'].toString();
+          final bits = int.tryParse(newStatusList['bits'].toString()) ?? 1;
 
-          final bit = getBit(index: idx, encodedList: lst);
+          final status = tokenStatusListStatus(
+            index: idx,
+            lst: lst,
+            bits: bits,
+          );
 
-          if (bit == 0) {
+          if (status == 0) {
             // active
           } else {
             // revoked

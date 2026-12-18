@@ -154,7 +154,7 @@ void main() {
 
     test('presents the match the user selected', () {
       final selected = selectMatchPerCredential(result, const {
-        'qes_attestation': 1,
+        'qes_attestation': {1},
       });
 
       expect(
@@ -170,12 +170,136 @@ void main() {
       ];
 
       final presented = presentedCandidates(
-        selectMatchPerCredential(result, const {'qes_attestation': 1}),
+        selectMatchPerCredential(result, const {
+          'qes_attestation': {1},
+        }),
         held,
         wallet,
       );
 
       expect(presented.map((c) => c.id), ['second']);
+    });
+
+    test('presents one match when several are selected without multiple', () {
+      final selected = selectMatchPerCredential(result, const {
+        'qes_attestation': {0, 1},
+      });
+
+      expect(selected.verifiableCredentials['qes_attestation'], hasLength(1));
+    });
+
+    test('a tap picks that match alone without multiple', () {
+      expect(toggleMatch(result, const {}, 'qes_attestation', 1), {
+        'qes_attestation': {1},
+      });
+      expect(
+        toggleMatch(
+          result,
+          const {
+            'qes_attestation': {1},
+          },
+          'qes_attestation',
+          1,
+        ),
+        {
+          'qes_attestation': {1},
+        },
+      );
+    });
+
+    group('with multiple: true', () {
+      final multipleQuery = DcqlCredentialQuery.fromJson({
+        'credentials': [
+          {
+            'id': 'bank_accounts',
+            'format': 'dc+sd-jwt',
+            'multiple': true,
+            'meta': {
+              'vct_values': [vct],
+            },
+            'claims': [
+              {
+                'path': ['name'],
+              },
+            ],
+          },
+        ],
+      });
+      late DcqlQueryResult multipleResult;
+
+      setUp(() {
+        held = [sdJwt('first'), sdJwt('second'), sdJwt('third')];
+        multipleResult = multipleQuery.query(held);
+      });
+
+      test('presents every match when nothing is selected', () {
+        final selected = selectMatchPerCredential(multipleResult, const {});
+
+        expect(selected.verifiableCredentials['bank_accounts'], [
+          same(held[0]),
+          same(held[1]),
+          same(held[2]),
+        ]);
+      });
+
+      test('presents the matches the user selected, in their order', () {
+        final selected = selectMatchPerCredential(multipleResult, const {
+          'bank_accounts': {2, 0},
+        });
+
+        expect(selected.verifiableCredentials['bank_accounts'], [
+          same(held[0]),
+          same(held[2]),
+        ]);
+      });
+
+      test('a tap leaves out a selected match and adds it back', () {
+        final without = toggleMatch(
+          multipleResult,
+          const {},
+          'bank_accounts',
+          1,
+        );
+        expect(without, {
+          'bank_accounts': {0, 2},
+        });
+
+        expect(toggleMatch(multipleResult, without, 'bank_accounts', 1), {
+          'bank_accounts': {0, 2, 1},
+        });
+      });
+
+      test('a tap cannot leave out the last selected match', () {
+        const selection = {
+          'bank_accounts': {2},
+        };
+
+        expect(
+          toggleMatch(multipleResult, selection, 'bank_accounts', 2),
+          same(selection),
+        );
+      });
+
+      test('builds one presentation per selected credential', () async {
+        final wallet = [
+          for (final id in ['first', 'second', 'third'])
+            credential().copyWith(id: id, data: const {}, jwt: '$issuerJwt~'),
+        ];
+
+        final vpToken = await buildVpToken(
+          selectMatchPerCredential(multipleResult, const {
+            'bank_accounts': {0, 2},
+          }),
+          held,
+          wallet,
+          uri,
+          const {},
+          ProofHeaderType.kid,
+          transactionDataTypes: transactionDataTypes,
+        );
+
+        expect(vpToken['bank_accounts'], hasLength(2));
+      });
     });
   });
 }

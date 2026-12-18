@@ -157,7 +157,9 @@ class _CredentialValidity {
     final newStatusList = payload['status_list'];
     if (newStatusList is Map<String, dynamic>) {
       final lst = newStatusList['lst'].toString();
-      if (getBit(index: statusListIndex, encodedList: lst) != 0) {
+      final bits = int.tryParse(newStatusList['bits'].toString()) ?? 1;
+      if (tokenStatusListStatus(index: statusListIndex, lst: lst, bits: bits) !=
+          0) {
         // revoked
         return CredentialStatus.invalidStatus;
       }
@@ -212,7 +214,11 @@ class _CredentialValidity {
     if (statusListIndex == null) {
       throw Exception('statusListIndex is not a numeric value');
     }
-    if (getBit(index: statusListIndex, encodedList: encodedList) != 0) {
+    if (bitstringStatusListBit(
+          index: statusListIndex,
+          encodedList: encodedList,
+        ) !=
+        0) {
       // revoked
       return CredentialStatus.invalidStatus;
     }

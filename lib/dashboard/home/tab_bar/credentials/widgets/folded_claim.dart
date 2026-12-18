@@ -46,17 +46,26 @@ class FoldedClaim extends StatelessWidget {
 
 /// The mark of a credential the user picks among several answering the same
 /// request: the check box of the credential acceptance screen. Screen readers
-/// hear one choice of a group.
+/// hear one choice of a group when [exclusive], a check box of its own when
+/// the request takes several.
 class CredentialSelectionMark extends StatelessWidget {
-  const CredentialSelectionMark({super.key, required this.selected});
+  const CredentialSelectionMark({
+    super.key,
+    required this.selected,
+    this.exclusive = true,
+  });
 
   final bool selected;
+
+  /// Whether picking this credential leaves out the others.
+  final bool exclusive;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
+      selected: exclusive ? selected : null,
+      checked: exclusive ? null : selected,
+      inMutuallyExclusiveGroup: exclusive,
       child: SelectionCheckBox(checked: selected),
     );
   }
