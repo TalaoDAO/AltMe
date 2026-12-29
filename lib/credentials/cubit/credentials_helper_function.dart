@@ -242,6 +242,7 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
       case VCFormatType.jwtVc:
       case VCFormatType.jwtVcJson:
       case VCFormatType.jwtVcJsonLd:
+      case VCFormatType.vcJwt:
       case VCFormatType.auto:
         // TODO(all): Handle this case.
         throw UnimplementedError();

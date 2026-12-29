@@ -214,6 +214,14 @@ Future<Map<String, dynamic>> _credentialData({
           'error_description': "The format 'auto' of vc is incorrect.",
         },
       );
+    case VCFormatType.vcJwt:
+      // VCDM 2.0 secured with JOSE is not stored yet.
+      throw ResponseMessage(
+        data: {
+          'error': 'unsupported_credential_format',
+          'error_description': 'The format vc+jwt is not supported yet.',
+        },
+      );
     case VCFormatType.dcSdJWT:
       // Check if OIDC4VCI Draft 15 or above is used. If not then throw an error
       if (int.parse(
