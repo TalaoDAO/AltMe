@@ -16,6 +16,7 @@ class Oidc4VCIState {
     required this.oidc4vciDraft,
     required this.tokenEndpoint,
     this.authorizationServer,
+    this.attestationChallengeEndpoint,
     this.authorization,
     this.clientId,
     this.clientSecret,
@@ -43,6 +44,13 @@ class Oidc4VCIState {
   /// the authorization server rather than falling back to the credential
   /// issuer.
   final String? authorizationServer;
+
+  /// The authorization server's `challenge_endpoint` (OAuth 2.0
+  /// Attestation-Based Client Authentication), when its metadata publishes
+  /// one. Carried across the browser round trip so the token request's
+  /// client attestation PoP carries a fresh challenge too, not only the
+  /// Pushed Authorization Request's.
+  final String? attestationChallengeEndpoint;
   final String? authorization;
   final String? clientId;
   final String? clientSecret;
@@ -65,6 +73,19 @@ class Oidc4VCIState {
     CustomOidc4VcProfile profile,
   ) => clientAuthentication ?? profile.clientAuthentication;
 
+  /// The authorization server metadata the resumed flow still reads: its
+  /// issuer identifier and its `challenge_endpoint`. The rest was decided
+  /// before the browser round trip and is not fetched again.
+  OpenIdConfiguration resumedAuthorizationServerConfiguration() =>
+      OpenIdConfiguration(
+        requirePushedAuthorizationRequests: false,
+        issuer: authorizationServer,
+        rawConfiguration: {
+          'issuer': ?authorizationServer,
+          'challenge_endpoint': ?attestationChallengeEndpoint,
+        },
+      );
+
   Map<String, dynamic> toJson() => _$Oidc4VCIStateToJson(this);
 
   Oidc4VCIState copyWith({
@@ -77,6 +98,7 @@ class Oidc4VCIState {
     String? oidc4vciDraft,
     String? tokenEndpoint,
     String? authorizationServer,
+    String? attestationChallengeEndpoint,
     String? authorization,
     String? clientId,
     String? clientSecret,
@@ -95,6 +117,8 @@ class Oidc4VCIState {
       oidc4vciDraft: oidc4vciDraft ?? this.oidc4vciDraft,
       tokenEndpoint: tokenEndpoint ?? this.tokenEndpoint,
       authorizationServer: authorizationServer ?? this.authorizationServer,
+      attestationChallengeEndpoint:
+          attestationChallengeEndpoint ?? this.attestationChallengeEndpoint,
       authorization: authorization ?? this.authorization,
       clientId: clientId ?? this.clientId,
       clientSecret: clientSecret ?? this.clientSecret,

@@ -17,6 +17,8 @@ Oidc4VCIState _$Oidc4VCIStateFromJson(Map<String, dynamic> json) =>
       oidc4vciDraft: json['oidc4vciDraft'] as String,
       tokenEndpoint: json['tokenEndpoint'] as String,
       authorizationServer: json['authorizationServer'] as String?,
+      attestationChallengeEndpoint:
+          json['attestationChallengeEndpoint'] as String?,
       authorization: json['authorization'] as String?,
       clientId: json['clientId'] as String?,
       clientSecret: json['clientSecret'] as String?,
@@ -40,6 +42,7 @@ Map<String, dynamic> _$Oidc4VCIStateToJson(Oidc4VCIState instance) =>
       'oidc4vciDraft': instance.oidc4vciDraft,
       'tokenEndpoint': instance.tokenEndpoint,
       'authorizationServer': instance.authorizationServer,
+      'attestationChallengeEndpoint': instance.attestationChallengeEndpoint,
       'authorization': instance.authorization,
       'clientId': instance.clientId,
       'clientSecret': instance.clientSecret,

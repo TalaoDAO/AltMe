@@ -23,6 +23,7 @@ const _issuer = 'https://issuer.example.com';
 const _parEndpoint = '$_issuer/par';
 const _authorizationEndpoint = '$_issuer/authorize';
 const _configurationId = 'pid';
+const _challengeEndpoint = '$_issuer/challenge';
 
 /// An authorization server that answers the Pushed Authorization Request and
 /// records what it was sent.
@@ -159,6 +160,79 @@ void main() {
       expect(uri?.path, '/authorize');
       expect(uri?.queryParameters['request_uri'], isNull);
       expect(savedState().dpop, isFalse);
+    });
+
+    test("keeps the authorization server's challenge_endpoint for the token "
+        'request that follows the browser round trip', () async {
+      final authorizationServer =
+          parameters.authorizationServerOpenIdConfiguration;
+      parameters = parameters.copyWith(
+        authorizationServerOpenIdConfiguration: authorizationServer.copyWith(
+          rawConfiguration: {
+            ...?authorizationServer.rawConfiguration,
+            'challenge_endpoint': _challengeEndpoint,
+          },
+        ),
+      );
+
+      await authorizationUri(
+        const IssuanceDecisions(
+          par: false,
+          walletAttestation: false,
+          attestationChallenge: false,
+          dpop: false,
+          keyAttestation: false,
+        ),
+      );
+
+      expect(savedState().attestationChallengeEndpoint, _challengeEndpoint);
+    });
+  });
+
+  group('Oidc4VCIState.resumedAuthorizationServerConfiguration', () {
+    Oidc4VCIState state({String? attestationChallengeEndpoint}) =>
+        Oidc4VCIState(
+          codeVerifier: 'verifier',
+          challenge: 'challenge',
+          selectedCredentials: const [],
+          issuer: _issuer,
+          isEBSI: false,
+          publicKeyForDPo: '{}',
+          oidc4vciDraft: '1.0',
+          tokenEndpoint: '$_issuer/token',
+          authorizationServer: _issuer,
+          attestationChallengeEndpoint: attestationChallengeEndpoint,
+        );
+
+    Oidc4VCIState stored(Oidc4VCIState state) => Oidc4VCIState.fromJson(
+      jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>,
+    );
+
+    test('gives the token request the challenge_endpoint saved before the '
+        'browser round trip', () {
+      final configuration = stored(
+        state(attestationChallengeEndpoint: _challengeEndpoint),
+      ).resumedAuthorizationServerConfiguration();
+
+      expect(configuration.issuer, _issuer);
+      expect(
+        configuration.rawConfiguration?['challenge_endpoint'],
+        _challengeEndpoint,
+      );
+    });
+
+    test('has no challenge_endpoint for an authorization server without one, '
+        'or a state saved before it was kept', () {
+      final legacy = state().toJson()..remove('attestationChallengeEndpoint');
+
+      for (final saved in [stored(state()), Oidc4VCIState.fromJson(legacy)]) {
+        final configuration = saved.resumedAuthorizationServerConfiguration();
+        expect(configuration.issuer, _issuer);
+        expect(
+          configuration.rawConfiguration?.containsKey('challenge_endpoint'),
+          isFalse,
+        );
+      }
     });
   });
 

@@ -44,6 +44,11 @@ Future<Uri?> getAuthorizationUriForIssuer({
     tokenEndpoint: oidc4vcParameters.tokenEndpoint,
     authorizationServer:
         oidc4vcParameters.authorizationServerOpenIdConfiguration.issuer,
+    attestationChallengeEndpoint:
+        oidc4vcParameters
+                .authorizationServerOpenIdConfiguration
+                .rawConfiguration?['challenge_endpoint']
+            as String?,
     dpop: decisions.dpop,
     clientAuthentication: clientAuthentication,
   );
