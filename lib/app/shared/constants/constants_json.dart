@@ -324,6 +324,12 @@ abstract class ConstantsJson {
       'vc+sd-jwt': {
         'alg': ['ES256', 'ES256K', 'EdDSA'],
       },
+      'vc+jwt': {
+        'alg': ['ES256', 'ES256K', 'EdDSA'],
+      },
+      'vp+jwt': {
+        'alg': ['ES256', 'ES256K', 'EdDSA'],
+      },
       'ldp_vp': {
         'proof_type': [
           'JsonWebSignature2020',
@@ -378,6 +384,9 @@ abstract class ConstantsJson {
         'alg_values_supported': ['ES256', 'ES256K', 'EdDSA'],
       },
       'vc+sd-jwt': {
+        'alg_values_supported': ['ES256', 'ES256K', 'EdDSA'],
+      },
+      'vp+jwt': {
         'alg_values_supported': ['ES256', 'ES256K', 'EdDSA'],
       },
       'ldp_vp': {

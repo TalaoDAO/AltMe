@@ -1320,5 +1320,13 @@
   "walletAttestationUnavailable": "The wallet could not get its attestation from the wallet provider. Check your connection; the wallet will try again when needed.",
   "@walletAttestationUnavailable": {
     "description": "Shown when the wallet has no wallet attestation and the wallet provider could not be reached to get one."
+  },
+  "qualifiedEaa": "Qualified electronic attestation of attributes (QEAA)",
+  "pubEaa": "Electronic attestation of attributes issued by a public body (PuB-EAA)",
+  "@qualifiedEaa": {
+    "description": "The category of a credential of type urn:etsi:esi:eaa:eu:qualified (ETSI TS 119 472-1), shown on its details."
+  },
+  "@pubEaa": {
+    "description": "The category of a credential of type urn:etsi:esi:eaa:eu:pub (ETSI TS 119 472-1), shown on its details."
   }
 }

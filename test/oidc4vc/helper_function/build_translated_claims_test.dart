@@ -215,4 +215,55 @@ void main() {
       expect(rows(entries), [('Address', '', 0), ('Checked', 'Yes', 1)]);
     });
   });
+
+  group('flattenClaimsForDisplay', () {
+    List<(String, String, int)> rows(Map<String, dynamic> data) => [
+      for (final claim in flattenClaimsForDisplay(data))
+        (claim.label, claim.value, claim.depth),
+    ];
+
+    test('shows the claims of a single subject in a list', () {
+      expect(
+        rows({
+          'credentialSubject': [
+            {'id': 'urn:uuid:a', 'family_name': 'Doe'},
+          ],
+        }),
+        [('family_name', 'Doe', 0)],
+      );
+    });
+
+    test('shows each subject of several after its position', () {
+      expect(
+        rows({
+          'credentialSubject': [
+            {'id': 'urn:uuid:a', 'family_name': 'Doe'},
+            {'id': 'urn:uuid:b', 'family_name': 'Roe'},
+          ],
+        }),
+        [
+          ('1', '', 0),
+          ('family_name', 'Doe', 1),
+          ('2', '', 0),
+          ('family_name', 'Roe', 1),
+        ],
+      );
+    });
+
+    test('leaves out the JOSE claims of a credential without a subject', () {
+      expect(
+        rows({
+          'iss': 'https://issuer.example',
+          'iat': 1,
+          'nbf': 1,
+          'exp': 2,
+          'jti': 'urn:uuid:a',
+          'cnf': {'jwk': <String, dynamic>{}},
+          'jwt': 'a.b.c',
+          'name': 'Jane',
+        }),
+        [('name', 'Jane', 0)],
+      );
+    });
+  });
 }

@@ -1278,5 +1278,7 @@
   "batchCopiesCount": "{count, plural, =1{1 còpia d'un sol ús} other{{count} còpies d'un sol ús}}",
   "dcqlSharedDataLabel": "Dades compartides d'aquesta atestació",
   "walletAttestationUnavailable": "La cartera no ha pogut obtenir la seva atestació del proveïdor de la cartera. Comproveu la connexió; la cartera ho tornarà a intentar quan calgui.",
-  "mdocReaderSharedDataTitle": "Dades rebudes"
+  "mdocReaderSharedDataTitle": "Dades rebudes",
+  "qualifiedEaa": "Declaració electrònica qualificada d'atributs (QEAA)",
+  "pubEaa": "Declaració electrònica d'atributs expedida per un organisme públic (PuB-EAA)"
 }

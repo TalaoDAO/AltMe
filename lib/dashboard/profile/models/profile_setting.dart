@@ -817,6 +817,8 @@ class CustomOidc4VcProfile extends Equatable {
       VCFormatType.dcSdJWT,
       VCFormatType.ldpVc,
       VCFormatType.mdoc,
+      // VCDM 2.0 secured with JOSE (ETSI TS 119 472), presented as vp+jwt.
+      VCFormatType.vcJwt,
     ],
     displayMode: false,
   );

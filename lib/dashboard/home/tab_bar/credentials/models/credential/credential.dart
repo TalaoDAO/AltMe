@@ -27,6 +27,15 @@ class Credential {
       final dummy = Credential.dummy();
       return dummy;
     }
+    // VCDM 2.0 allows several subjects; the preview shows the first.
+    final subject = json['credentialSubject'];
+    if (subject is List) {
+      final first = subject.whereType<Map<String, dynamic>>().firstOrNull;
+      return _$CredentialFromJson({
+        ...json,
+        'credentialSubject': first ?? <String, dynamic>{},
+      });
+    }
     final credential = _$CredentialFromJson(json);
     return credential;
   }

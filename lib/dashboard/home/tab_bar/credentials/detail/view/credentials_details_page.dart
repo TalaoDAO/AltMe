@@ -310,6 +310,9 @@ class _CredentialsDetailsViewState extends State<CredentialsDetailsView> {
                           CredentialActiveStatus(
                             credentialStatus: state.credentialStatus,
                           ),
+                          EaaCategoryLabel(
+                            credentialModel: widget.credentialModel,
+                          ),
 
                           /// display widget
                           if (!credentialManifestSupport &&

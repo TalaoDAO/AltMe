@@ -3732,4 +3732,12 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get walletAttestationUnavailable =>
       'Το πορτοφόλι δεν μπόρεσε να λάβει τη βεβαίωσή του από τον πάροχο του πορτοφολιού. Ελέγξτε τη σύνδεσή σας· το πορτοφόλι θα προσπαθήσει ξανά όταν χρειαστεί.';
+
+  @override
+  String get qualifiedEaa =>
+      'Εγκεκριμένη ηλεκτρονική βεβαίωση ιδιοτήτων (QEAA)';
+
+  @override
+  String get pubEaa =>
+      'Ηλεκτρονική βεβαίωση ιδιοτήτων από φορέα του δημόσιου τομέα (PuB-EAA)';
 }

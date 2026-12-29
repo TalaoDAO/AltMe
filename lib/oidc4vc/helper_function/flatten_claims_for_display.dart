@@ -49,6 +49,15 @@ const _excludedTopLevelClaimKeys = {
   'expirationDate',
   'validFrom',
   'validUntil',
+  // The JOSE claims and wallet bookkeeping of a JWT-secured credential.
+  'jwt',
+  'iss',
+  'sub',
+  'iat',
+  'nbf',
+  'exp',
+  'jti',
+  'cnf',
 };
 
 /// Flattens a (Verifiable Credential-shaped) claims map into the exact
@@ -57,11 +66,32 @@ const _excludedTopLevelClaimKeys = {
 /// Prefers the `credentialSubject` object when present, since that is where
 /// the actual disclosed attributes live in a VC; otherwise falls back to the
 /// top-level map, minus VC housekeeping fields.
+///
+/// A VCDM 2.0 credential may have several subjects: each one's claims
+/// follow its position, from 1, when there is more than one.
 List<ClaimEntry> flattenClaimsForDisplay(Map<String, dynamic> data) {
   final subject = data['credentialSubject'];
   if (subject is Map<String, dynamic>) {
     final subjectClaims = _flatten(subject, excludeTopLevel: {'id', 'type'});
     return subjectClaims;
+  }
+  if (subject is List && subject.isNotEmpty) {
+    final subjects = subject.whereType<Map<String, dynamic>>().toList();
+    if (subjects.length == 1) {
+      return _flatten(subjects.single, excludeTopLevel: {'id', 'type'});
+    }
+    return [
+      for (final (index, entry) in subjects.indexed) ...[
+        ClaimEntry(label: '${index + 1}', value: ''),
+        for (final claim in _flatten(entry, excludeTopLevel: {'id', 'type'}))
+          ClaimEntry(
+            label: claim.label,
+            value: claim.value,
+            note: claim.note,
+            depth: claim.depth + 1,
+          ),
+      ],
+    ];
   }
   final claims = _flatten(data, excludeTopLevel: _excludedTopLevelClaimKeys);
   return claims;

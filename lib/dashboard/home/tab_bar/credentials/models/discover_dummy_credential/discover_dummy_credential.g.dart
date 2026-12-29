@@ -115,5 +115,6 @@ const _$VCFormatTypeEnumMap = {
   VCFormatType.vcSdJWT: 'vc+sd-jwt',
   VCFormatType.dcSdJWT: 'dc+sd-jwt',
   VCFormatType.mdoc: 'mso_mdoc',
+  VCFormatType.vcJwt: 'vc+jwt',
   VCFormatType.auto: 'auto',
 };

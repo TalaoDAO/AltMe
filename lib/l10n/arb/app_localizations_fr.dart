@@ -3740,4 +3740,12 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get walletAttestationUnavailable =>
       'Le wallet n\'a pas pu obtenir son attestation auprès du fournisseur de wallet. Vérifiez votre connexion ; le wallet réessaiera si nécessaire.';
+
+  @override
+  String get qualifiedEaa =>
+      'Attestation électronique qualifiée d\'attributs (QEAA)';
+
+  @override
+  String get pubEaa =>
+      'Attestation électronique d\'attributs délivrée par un organisme public (PuB-EAA)';
 }

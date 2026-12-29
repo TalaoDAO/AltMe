@@ -9,6 +9,7 @@ import 'package:altme/dashboard/home/tab_bar/credentials/present/pick/dcql_query
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
+import 'package:altme/oidc4vc/helper_function/vc_jwt_credential.dart';
 import 'package:altme/oidc4vp_transaction/qes_approval/qes_approval_card.dart';
 import 'package:altme/oidc4vp_transaction/qes_approval/qes_documents_review.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../../../../golden_test_config.dart';
+import '../../../../../../../oidc4vc/support/vc_jwt_fixture.dart';
 
 class _MockProfileCubit extends MockCubit<ProfileState>
     implements ProfileCubit {}
@@ -131,81 +133,112 @@ CredentialModel _qesAttestation() => CredentialModel.fromJson(
       as Map<String, dynamic>,
 );
 
+/// A request object whose DCQL query asks a `vp+jwt` for its family name.
+String _vpJwtRequestObject() =>
+    '${_encode(const {'alg': 'ES256', 'typ': 'oauth-authz-req+jwt'})}.'
+    '${_encode({
+      'client_id': 'x509_hash:SGQeavcGgNWYdvv_fQX-Dtw7ABBU-0hbbpqYdP7F744',
+      'response_type': 'vp_token',
+      'response_mode': 'direct_post',
+      'response_uri': _responseUri,
+      'nonce': 'n-0S6_WzA2Mj',
+      'dcql_query': {
+        'credentials': [
+          {
+            'id': 'eaa',
+            'format': 'vp+jwt',
+            'meta': {
+              'type_values': [
+                ['ExampleEaaCredential'],
+              ],
+            },
+            'claims': [
+              {
+                'path': ['credentialSubject', 'family_name'],
+              },
+            ],
+          },
+        ],
+      },
+    })}.c2lnbmF0dXJl';
+
+/// The profile, credentials and language the pick page reads, holding
+/// [credentials].
+(_MockProfileCubit, _MockCredentialsCubit, _MockLangCubit) _cubits(
+  List<CredentialModel> credentials,
+) {
+  final profileModel = _MockProfileModel();
+  when(() => profileModel.profileSetting).thenReturn(
+    ProfileSetting(
+      walletSecurityOptions: WalletSecurityOptions.initial(),
+      selfSovereignIdentityOptions: SelfSovereignIdentityOptions.initial(),
+      generalOptions: GeneralOptions.empty(),
+      helpCenterOptions: HelpCenterOptions.initial(),
+      settingsMenu: SettingsMenu.initial(),
+      version: '1.0.0',
+    ),
+  );
+  when(() => profileModel.isDeveloperMode).thenReturn(false);
+  when(() => profileModel.profileType).thenReturn(ProfileType.defaultOne);
+  final profileCubit = _MockProfileCubit();
+  when(() => profileCubit.state).thenReturn(_FakeProfileState(profileModel));
+
+  final credentialsCubit = _MockCredentialsCubit();
+  when(() => credentialsCubit.state).thenReturn(
+    CredentialsState(status: CredentialsStatus.idle, credentials: credentials),
+  );
+
+  final langCubit = _MockLangCubit();
+  when(() => langCubit.state).thenReturn(
+    const LangState(locale: Locale('en'), languageType: LanguageType.phone),
+  );
+  return (profileCubit, credentialsCubit, langCubit);
+}
+
+/// The pick page for the request object [requestJwt], with [credentials]
+/// in the wallet.
+Widget _pickPage(String requestJwt, List<CredentialModel> credentials) {
+  final (profileCubit, credentialsCubit, langCubit) = _cubits(credentials);
+  final requestObject = CredentialModel(
+    id: 'id',
+    image: 'image',
+    credentialPreview: Credential.dummy(),
+    shareLink: 'shareLink',
+    data: const {},
+    jwt: requestJwt,
+  );
+  return MultiBlocProvider(
+    providers: [
+      BlocProvider<ProfileCubit>.value(value: profileCubit),
+      BlocProvider<CredentialsCubit>.value(value: credentialsCubit),
+      BlocProvider<LangCubit>.value(value: langCubit),
+      BlocProvider<ScanCubit>.value(value: _MockScanCubit()),
+      BlocProvider<QRCodeScanCubit>.value(value: _MockQRCodeScanCubit()),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.seedThemeData(Brightness.dark, null),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: DcqlQueryOfferPickView(
+        uri: Uri.parse('openid4vp://authorize'),
+        credential: requestObject,
+        issuer: Issuer.emptyIssuer('openid4vc-hub.com'),
+        inputDescriptorIndex: 0,
+        credentialsToBePresented: const [],
+      ),
+    ),
+  );
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
   group('DcqlQueryOfferPickView with a QES approval request', () {
-    late _MockProfileCubit profileCubit;
-    late _MockCredentialsCubit credentialsCubit;
-    late _MockLangCubit langCubit;
-
-    setUp(() {
-      final profileModel = _MockProfileModel();
-      when(() => profileModel.profileSetting).thenReturn(
-        ProfileSetting(
-          walletSecurityOptions: WalletSecurityOptions.initial(),
-          selfSovereignIdentityOptions: SelfSovereignIdentityOptions.initial(),
-          generalOptions: GeneralOptions.empty(),
-          helpCenterOptions: HelpCenterOptions.initial(),
-          settingsMenu: SettingsMenu.initial(),
-          version: '1.0.0',
-        ),
-      );
-      when(() => profileModel.isDeveloperMode).thenReturn(false);
-      when(() => profileModel.profileType).thenReturn(ProfileType.defaultOne);
-      profileCubit = _MockProfileCubit();
-      when(
-        () => profileCubit.state,
-      ).thenReturn(_FakeProfileState(profileModel));
-
-      credentialsCubit = _MockCredentialsCubit();
-      when(() => credentialsCubit.state).thenReturn(
-        CredentialsState(
-          status: CredentialsStatus.idle,
-          credentials: [_qesAttestation()],
-        ),
-      );
-
-      langCubit = _MockLangCubit();
-      when(() => langCubit.state).thenReturn(
-        const LangState(locale: Locale('en'), languageType: LanguageType.phone),
-      );
-    });
-
-    Widget buildSubject(String qesApproval) {
-      final requestObject = CredentialModel(
-        id: 'id',
-        image: 'image',
-        credentialPreview: Credential.dummy(),
-        shareLink: 'shareLink',
-        data: const {},
-        jwt: _qesRequestObject(qesApproval),
-      );
-      return MultiBlocProvider(
-        providers: [
-          BlocProvider<ProfileCubit>.value(value: profileCubit),
-          BlocProvider<CredentialsCubit>.value(value: credentialsCubit),
-          BlocProvider<LangCubit>.value(value: langCubit),
-          BlocProvider<ScanCubit>.value(value: _MockScanCubit()),
-          BlocProvider<QRCodeScanCubit>.value(value: _MockQRCodeScanCubit()),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.seedThemeData(Brightness.dark, null),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: DcqlQueryOfferPickView(
-            uri: Uri.parse('openid4vp://authorize'),
-            credential: requestObject,
-            issuer: Issuer.emptyIssuer('openid4vc-hub.com'),
-            inputDescriptorIndex: 0,
-            credentialsToBePresented: const [],
-          ),
-        ),
-      );
-    }
+    Widget buildSubject(String qesApproval) =>
+        _pickPage(_qesRequestObject(qesApproval), [_qesAttestation()]);
 
     for (final device in phoneScreenSizes) {
       testWidgets('goes straight to the signature request without an href on '
@@ -253,6 +286,29 @@ void main() {
 
       expect(find.byType(QesDocumentsReview), findsNothing);
       expect(find.byType(QesApprovalCard), findsOneWidget);
+    });
+  });
+
+  group('DcqlQueryOfferPickView with a vp+jwt request', () {
+    late CredentialModel eaa;
+
+    setUpAll(() async {
+      final data = vcJwtCredentialData(await signTestVcJwt(vcdm2Credential()));
+      eaa = CredentialModel.fromJson({
+        ...data,
+        'credentialPreview': data,
+        'format': 'vc+jwt',
+      });
+    });
+
+    testWidgets('lists every attribute of the vc+jwt, not only the ones the '
+        'request asks for', (tester) async {
+      await tester.pumpWidget(_pickPage(_vpJwtRequestObject(), [eaa]));
+      await tester.pumpAndSettle();
+
+      for (final text in ['family_name', 'Doe', 'given_name', 'Jane']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
     });
   });
 }

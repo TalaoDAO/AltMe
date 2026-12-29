@@ -6690,6 +6690,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The wallet could not get its attestation from the wallet provider. Check your connection; the wallet will try again when needed.'**
   String get walletAttestationUnavailable;
+
+  /// The category of a credential of type urn:etsi:esi:eaa:eu:qualified (ETSI TS 119 472-1), shown on its details.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualified electronic attestation of attributes (QEAA)'**
+  String get qualifiedEaa;
+
+  /// The category of a credential of type urn:etsi:esi:eaa:eu:pub (ETSI TS 119 472-1), shown on its details.
+  ///
+  /// In en, this message translates to:
+  /// **'Electronic attestation of attributes issued by a public body (PuB-EAA)'**
+  String get pubEaa;
 }
 
 class _AppLocalizationsDelegate

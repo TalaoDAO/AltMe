@@ -3719,4 +3719,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get walletAttestationUnavailable =>
       'La cartera no ha podido obtener su atestación del proveedor de la cartera. Compruebe su conexión; la cartera volverá a intentarlo cuando sea necesario.';
+
+  @override
+  String get qualifiedEaa =>
+      'Declaración electrónica cualificada de atributos (QEAA)';
+
+  @override
+  String get pubEaa =>
+      'Declaración electrónica de atributos expedida por un organismo público (PuB-EAA)';
 }

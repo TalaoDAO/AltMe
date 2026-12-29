@@ -5,6 +5,8 @@ import 'package:altme/selective_disclosure/selective_disclosure.dart';
 import 'package:dcql/dcql.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:selective_disclosure_jwt/selective_disclosure_jwt.dart';
+import 'package:vc_data_model/vc_data_model.dart'
+    show didKeyVerificationMethod, jwkSigner, jwkSigningAlgorithm, signVpJwt;
 
 // Whether the credential query [queryId] of [query] accepts several
 // credentials (`multiple: true`, OpenID4VP 1.0 §6.1).
@@ -222,12 +224,69 @@ Future<String> buildPresentation({
   return newJwt;
 }
 
+/// The `vp+jwt` that presents the `vc+jwt` [credential] (VCDM 2.0 secured
+/// with JOSE, ETSI TS 119 472-2 Annex A): one enveloped credential, with the
+/// request's `nonce` and `client_id` (the `aud`) from [uri].
+///
+/// The EAA subject signs it (EAAP-JSON-LD W3C VC JOSE-02): the key of a
+/// credential issued with a Wallet Key Attestation through
+/// [credentialKeySigner], as for the Key Binding JWT, else [privateKey],
+/// which the wallet sent in the issuance proof. A credential bound to a DID
+/// (`credentialSubject.id`, without `cnf`) names the holder's DID URL in
+/// `kid`.
+Future<String> buildVpJwtPresentation({
+  required CredentialModel credential,
+  required Uri uri,
+  required Map<String, dynamic> privateKey,
+  JwtSigner? Function(String keyId)? credentialKeySigner,
+}) {
+  final vcJwt = credential.jwt;
+  if (vcJwt == null) {
+    throw StateError('a vc+jwt credential keeps its compact JWS in jwt');
+  }
+  final keyId = credential.keyId;
+  final keySigner = keyId != null ? credentialKeySigner?.call(keyId) : null;
+
+  String? kid;
+  final subject = credential.data['credentialSubject'];
+  final subjectId = switch (subject) {
+    final Map<String, dynamic> map => map['id'],
+    final List<dynamic> list when list.isNotEmpty && list.first is Map =>
+      (list.first as Map)['id'],
+    _ => null,
+  };
+  if (credential.data['cnf'] == null &&
+      subjectId is String &&
+      subjectId.startsWith('did:')) {
+    if (subjectId.contains('#')) {
+      kid = subjectId;
+    } else if (subjectId.startsWith('did:key:')) {
+      kid = didKeyVerificationMethod(subjectId);
+    } else if (subjectId.startsWith('did:jwk:')) {
+      kid = '$subjectId#0';
+    } else {
+      kid = subjectId;
+    }
+  }
+
+  return signVpJwt(
+    vcJwt: vcJwt,
+    // A Wallet Key Attestation key is a P-256 key.
+    alg: keySigner != null ? 'ES256' : jwkSigningAlgorithm(privateKey),
+    nonce: uri.queryParameters['nonce'] ?? '',
+    audience: uri.queryParameters['client_id'] ?? '',
+    signer: keySigner ?? jwkSigner(privateKey),
+    kid: kid,
+  );
+}
+
 // --- Build the vp_token itself ---
 //
 // SD-JWT credentials present as SD-JWT + KB-JWT; mso_mdoc credentials as a
-// DeviceResponse signed over [mdocSessionTranscript], which is required as
-// soon as one is presented. The KB-JWT of a credential that
-// [transactionData] binds to carries the claims [transactionDataTypes] gives.
+// DeviceResponse signed over [mdocSessionTranscript], which is required
+// as soon as one is presented; vc+jwt credentials as one vp+jwt each. The
+// KB-JWT of a credential that [transactionData] binds to carries the claims
+// [transactionDataTypes] gives.
 Future<Map<String, List<String>>> buildVpToken(
   DcqlQueryResult result,
   List<DigitalCredential> packageFormatCredentials,
@@ -246,11 +305,14 @@ Future<Map<String, List<String>>> buildVpToken(
     final queryId = entry.key;
     final matchedList = entry.value;
 
-    final requestedPaths = result.query.credentials
-        .firstWhere((c) => c.id == queryId)
-        .claims!
-        .map((c) => c.path)
-        .toList();
+    // A query without claims asks for the whole credential.
+    final requestedPaths =
+        result.query.credentials
+            .firstWhere((c) => c.id == queryId)
+            .claims
+            ?.map((c) => c.path)
+            .toList() ??
+        const <List<dynamic>>[];
 
     final presentations = <String>[];
     for (final matched in matchedList) {
@@ -272,6 +334,29 @@ Future<Map<String, List<String>>> buildVpToken(
         );
       } on TransactionDataException catch (e) {
         throw ResponseMessage(data: e.toJson());
+      }
+
+      if (original is W3cJoseDigitalCredential) {
+        // A vp+jwt has no place for transaction data claims.
+        if (boundTransactionData.isNotEmpty) {
+          throw ResponseMessage(
+            data: {
+              'error': 'invalid_transaction_data',
+              'error_description':
+                  'transaction_data cannot be bound to a vp+jwt '
+                  'presentation ($queryId)',
+            },
+          );
+        }
+        presentations.add(
+          await buildVpJwtPresentation(
+            credential: credential,
+            uri: uri,
+            privateKey: privateKey,
+            credentialKeySigner: credentialKeySigner,
+          ),
+        );
+        continue;
       }
 
       if (original is MdocDigitalCredential) {

@@ -7,6 +7,7 @@ import 'package:altme/dashboard/home/tab_bar/credentials/models/activity/activit
 import 'package:altme/oidc4vc/helper_function/credential_key_alias.dart';
 import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
 import 'package:altme/oidc4vc/helper_function/mdoc_credential_data.dart';
+import 'package:altme/oidc4vc/helper_function/vc_jwt_credential.dart';
 import 'package:altme/oidc4vc/model/credential_acceptance_data.dart';
 import 'package:credential_manifest/credential_manifest.dart';
 import 'package:jwt_decode/jwt_decode.dart';
@@ -54,6 +55,7 @@ Future<CredentialAcceptanceItem> buildCredentialAcceptanceItem({
   if (keyIds.isNotEmpty &&
       keyIds.every(isPlatformKeyAlias) &&
       (vcFormatType == VCFormatType.dcSdJWT ||
+          vcFormatType == VCFormatType.vcJwt ||
           vcFormatType == VCFormatType.mdoc) &&
       copies is List) {
     final unusedKeys = [...keyIds];
@@ -215,13 +217,22 @@ Future<Map<String, dynamic>> _credentialData({
         },
       );
     case VCFormatType.vcJwt:
-      // VCDM 2.0 secured with JOSE is not stored yet.
-      throw ResponseMessage(
-        data: {
-          'error': 'unsupported_credential_format',
-          'error_description': 'The format vc+jwt is not supported yet.',
-        },
-      );
+      // VCDM 2.0 secured with JOSE: the compact JWS, whose payload is the
+      // credential. final / draft15+: `credentials: [{credential}]`;
+      // draft13/14: `credential`.
+      final credentials = encodedCredentialFromOIDC4VC['credentials'];
+      final vcJwt = credentials is List && credentials.isNotEmpty
+          ? credentials.first['credential']
+          : encodedCredentialFromOIDC4VC['credential'];
+      if (vcJwt is! String) {
+        throw ResponseMessage(
+          data: {
+            'error': 'invalid_format',
+            'error_description': 'The format of vc is incorrect.',
+          },
+        );
+      }
+      credentialFromOIDC4VC = vcJwtCredentialData(vcJwt);
     case VCFormatType.dcSdJWT:
       // Check if OIDC4VCI Draft 15 or above is used. If not then throw an error
       if (int.parse(
@@ -353,6 +364,14 @@ Future<CredentialModel> _credentialModel({
     profileType: credentialsCubit.profileCubit.state.model.profileType,
   ).copyWith(keyId: keyId);
 
+  if (format == VCFormatType.vcJwt.vcValue) {
+    // The card shows the first subject and the issuer's name.
+    return credentialModel.copyWith(
+      credentialPreview: Credential.fromJson(
+        vcJwtPreviewData(credentialFromOIDC4VC, languageCode),
+      ),
+    );
+  }
   return credentialModel;
 }
 

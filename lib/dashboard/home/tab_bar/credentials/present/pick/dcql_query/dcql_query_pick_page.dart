@@ -185,6 +185,11 @@ class _DcqlQueryOfferPickViewState extends State<DcqlQueryOfferPickView> {
               SdJwtDigitalCredential.fromSdJwt(sdJwtToken: e.jwt!),
             );
             candidates.add(e);
+          } else if (e.format == VCFormatType.vcJwt.vcValue) {
+            packageFormatCredentials.add(
+              W3cJoseDigitalCredential.fromCompactJws(e.jwt!),
+            );
+            candidates.add(e);
           } else if (e.canPresentInProximity) {
             // an mdoc bound to a platform key, which signs DeviceAuth
             final mdoc = mdocDigitalCredential(e);
@@ -720,18 +725,30 @@ class _CredentialTile extends StatelessWidget {
         ),
         ClaimRows(
           title: context.l10n.sharedDataTitle,
-          claims: [
-            for (final path in requestedPaths)
-              // An object or a list is not shown as JSON: its members follow
-              // its row, one level in, as on the screen adding the card.
-              ...claimRows(
-                label: _translatedTitle(credentialModel, path, languageCode),
-                value: credential.getValueByPath(path) ?? '—',
-                path: path,
-                labelOf: (path) =>
-                    _translatedTitle(credentialModel, path, languageCode),
-              ),
-          ],
+          // A vc+jwt has no selective disclosure: the verifier gets every
+          // attribute, whatever the request asks for.
+          claims: credential is W3cJoseDigitalCredential
+              ? buildTranslatedClaims(
+                  credentialModel: credentialModel,
+                  languageCode: languageCode,
+                )
+              : [
+                  for (final path in requestedPaths)
+                    // An object or a list is not shown as JSON: its members
+                    // follow its row, one level in, as on the screen adding
+                    // the card.
+                    ...claimRows(
+                      label: _translatedTitle(
+                        credentialModel,
+                        path,
+                        languageCode,
+                      ),
+                      value: credential.getValueByPath(path) ?? '—',
+                      path: path,
+                      labelOf: (path) =>
+                          _translatedTitle(credentialModel, path, languageCode),
+                    ),
+                ],
         ),
       ],
     );

@@ -13,6 +13,7 @@ import 'package:altme/enterprise/cubit/enterprise_cubit.dart';
 import 'package:altme/mdoc_proximity/view/mdoc_reader_page.dart';
 import 'package:altme/oidc4vc/helper_function/get_issuance_data.dart';
 import 'package:altme/oidc4vc/helper_function/resolve_issuer_display.dart';
+import 'package:altme/oidc4vc/helper_function/vc_jwt_credential.dart';
 import 'package:altme/oidc4vc/model/credential_acceptance_data.dart';
 import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
 import 'package:altme/oidc4vc/oidc4vc.dart';
@@ -1947,16 +1948,16 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
       // check. Falls back to computing it here for flows that never went
       // through that cache (e.g. resuming authorization_code after the
       // browser redirect).
-      final isTrusted =
+      final trustedList = profileCubit.state.model.trustedList;
+      final trustedListEnabled = profileCubit
+          .state
+          .model
+          .profileSetting
+          .walletSecurityOptions
+          .trustedList;
+      final isIssuerTrusted =
           oidc4vcParameters.isIssuerTrusted ??
           () {
-            final trustedList = profileCubit.state.model.trustedList;
-            final trustedListEnabled = profileCubit
-                .state
-                .model
-                .profileSetting
-                .walletSecurityOptions
-                .trustedList;
             if (!trustedListEnabled || trustedList == null) return false;
             return oidc4vc.findTrustedIssuer(
                   trustedList: trustedList,
@@ -1966,6 +1967,19 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
                 ) !=
                 null;
           }();
+      // A vc+jwt names its issuer's certificate chain itself, which can
+      // establish the trust the issuer's metadata does not.
+      final isTrusted =
+          isIssuerTrusted ||
+          (trustedListEnabled &&
+              trustedList != null &&
+              areVcJwtIssuersTrusted(
+                credentials: [
+                  for (final item in allItems) ...item.credentialModels,
+                ],
+                trustedList: trustedList,
+                vcTypes: oidc4vc.offeredVcTypes(oidc4vcParameters),
+              ));
 
       navigateToOidc4vcCredentialPickPage(
         items: allItems,

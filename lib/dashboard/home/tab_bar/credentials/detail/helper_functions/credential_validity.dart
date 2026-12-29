@@ -3,6 +3,7 @@ import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/detail/helper_functions/verify_credential.dart';
 import 'package:altme/oidc4vc/helper_function/verify_encoded_data.dart';
 import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:vc_data_model/vc_data_model.dart';
@@ -13,7 +14,8 @@ import 'package:vc_data_model/vc_data_model.dart';
 /// here: it only gates presentations.
 ///
 /// [dio] serves the status list and key lookups that do not go through
-/// [client]; a new [Dio] is used when omitted.
+/// [client]; a new [Dio] is used when omitted. [httpClient] serves the
+/// status lists of a `vc+jwt` (VCDM 2.0 secured with JOSE).
 Future<CredentialStatus> credentialValidity({
   required CredentialModel item,
   required ProfileModel profileModel,
@@ -21,6 +23,7 @@ Future<CredentialStatus> credentialValidity({
   required DioClient client,
   required JWTDecode jwtDecode,
   Dio? dio,
+  http.Client? httpClient,
 }) async {
   try {
     return await _CredentialValidity(
@@ -30,6 +33,7 @@ Future<CredentialStatus> credentialValidity({
       client: client,
       jwtDecode: jwtDecode,
       dio: dio ?? Dio(),
+      httpClient: httpClient,
     ).check();
   } on NetworkException {
     return CredentialStatus.unknown;
@@ -48,6 +52,7 @@ class _CredentialValidity {
     required this.client,
     required this.jwtDecode,
     required this.dio,
+    this.httpClient,
   });
 
   final CredentialModel item;
@@ -56,6 +61,7 @@ class _CredentialValidity {
   final DioClient client;
   final JWTDecode jwtDecode;
   final Dio dio;
+  final http.Client? httpClient;
 
   CustomOidc4VcProfile get _customOidc4vcProfile => profileModel
       .profileSetting
@@ -71,6 +77,8 @@ class _CredentialValidity {
         !UiDate.parseExpirationDate(expirationDate).isAfter(DateTime.now())) {
       return CredentialStatus.expired;
     }
+
+    if (item.getFormat == VCFormatType.vcJwt.vcValue) return _vcJwt();
 
     /// if credential has no status there is no point in verifying it
     if (item.data['status'] == null) return CredentialStatus.noStatus;
@@ -116,7 +124,14 @@ class _CredentialValidity {
     if (status is! Map<String, dynamic>) return null;
     final statusList = status['status_list'];
     if (statusList is! Map<String, dynamic>) return null;
+    return _tokenStatus(statusList);
+  }
 
+  /// The IETF Token Status List entry [statusList] (`uri` and `idx`): null
+  /// when it is incomplete or the credential is not revoked.
+  Future<CredentialStatus?> _tokenStatus(
+    Map<String, dynamic> statusList,
+  ) async {
     final statusListUri = statusList['uri']?.toString();
     final statusListIndex = int.tryParse(statusList['idx'].toString());
     if (statusListUri == null || statusListIndex == null) return null;
@@ -254,6 +269,58 @@ class _CredentialValidity {
         ? CredentialStatus.active
         : CredentialStatus.invalidSignature;
   }
+
+  /// A VCDM 2.0 credential secured with JOSE: its signature, its VCDM 2.0
+  /// form (and, in the High Assurance profile, ETSI TS 119 472-1 clause 7)
+  /// and its validity dates, then its `credentialStatus`: a
+  /// `TokenStatusList` entry through the IETF Token Status List check of
+  /// SD-JWT VC, the W3C status lists through `vc_data_model`.
+  Future<CredentialStatus> _vcJwt() async {
+    final jwt = item.jwt;
+    if (jwt == null) return CredentialStatus.invalidSignature;
+
+    final result = await Oidc4vciClientFactory.create(OIDC4VCIDraftType.final1)
+        .verifyJoseCredential(
+          vcJwt: jwt,
+          isCachingEnabled: _customOidc4vcProfile.statusListCache,
+          dio: dio,
+          useOAuthAuthorizationServerLink: _useOAuthAuthorizationServerLink,
+          profile: profileModel.profileType == ProfileType.EUDIW
+              ? EaaProfile.etsi472
+              : EaaProfile.none,
+          checkStatus: false,
+        );
+    final errors = result.verification.errors;
+    if (errors.isNotEmpty) {
+      return errors.any((error) => error.startsWith('Expired'))
+          ? CredentialStatus.expired
+          : CredentialStatus.invalidSignature;
+    }
+
+    final status = result.credential['credentialStatus'];
+    if (status == null) return CredentialStatus.noStatus;
+    final entries = (status is List ? status : [status])
+        .whereType<Map<String, dynamic>>();
+    for (final entry in entries) {
+      if (entry['type'] != 'TokenStatusList') continue;
+      final tokenStatus = await _tokenStatus(entry);
+      if (tokenStatus != null) return tokenStatus;
+    }
+
+    final listStatus = await JoseVcVerifier(
+      httpClient: httpClient,
+    ).checkStatus(result.credential);
+    if (listStatus.isRevoked || listStatus.errors.contains(_suspendedError)) {
+      return CredentialStatus.invalidStatus;
+    }
+    // The list could not be read or verified: the status is not known.
+    if (listStatus.errors.isNotEmpty) return CredentialStatus.unknown;
+    return CredentialStatus.active;
+  }
+
+  /// `vc_data_model`'s error for a status list entry of purpose suspension
+  /// whose bit is set.
+  static const _suspendedError = 'Credential is suspended.';
 
   Future<CredentialStatus> _proofOfPurpose() async {
     if (item.data.isEmpty) return CredentialStatus.pending;

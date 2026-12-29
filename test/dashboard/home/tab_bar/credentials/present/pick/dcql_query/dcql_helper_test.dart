@@ -1,11 +1,18 @@
 import 'dart:convert';
 
+import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/dashboard/home/tab_bar/credentials/present/pick/dcql_query/dcql_helper.dart';
+import 'package:altme/oidc4vc/helper_function/vc_jwt_credential.dart';
 import 'package:dcql/dcql.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jose_plus/jose.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
+import 'package:vc_data_model/vc_data_model.dart'
+    show CompactJws, JoseVcVerifier, didKeyFromJwk, vcJwtOfEnvelope;
+
+import '../../../../../../../oidc4vc/support/vc_jwt_fixture.dart';
 
 class _MockCredential extends Mock implements Credential {}
 
@@ -300,6 +307,185 @@ void main() {
 
         expect(vpToken['bank_accounts'], hasLength(2));
       });
+    });
+  });
+
+  group('buildVpToken for vp+jwt', () {
+    final query = DcqlCredentialQuery.fromJson({
+      'credentials': [
+        {
+          'id': 'eaa',
+          'format': 'vp+jwt',
+          'meta': {
+            'type_values': [
+              ['ExampleEaaCredential'],
+            ],
+          },
+          'claims': [
+            {
+              'path': ['credentialSubject', 'family_name'],
+            },
+          ],
+        },
+      ],
+    });
+
+    /// The wallet credential of [vcJwt], as issuance stores it.
+    CredentialModel stored(String vcJwt, {String? keyId}) {
+      final data = vcJwtCredentialData(vcJwt);
+      return CredentialModel.fromJson({
+        ...data,
+        'credentialPreview': data,
+        'format': 'vc+jwt',
+        'keyId': ?keyId,
+      });
+    }
+
+    /// The vp_token presenting [credential] for [query].
+    Future<Map<String, List<String>>> present(
+      CredentialModel credential, {
+      Map<String, dynamic> privateKey = vcJwtHolderJwk,
+      JwtSigner? Function(String keyId)? credentialKeySigner,
+      List<TransactionDataItem> transactionData = const [],
+      DcqlCredentialQuery? dcqlQuery,
+    }) async {
+      final held = [W3cJoseDigitalCredential.fromCompactJws(credential.jwt!)];
+      final result = (dcqlQuery ?? query).query(held);
+      expect(result.fulfilled, isTrue);
+      return buildVpToken(
+        selectMatchPerCredential(result, const {}),
+        held,
+        [credential],
+        uri,
+        privateKey,
+        ProofHeaderType.kid,
+        transactionDataTypes: transactionDataTypes,
+        credentialKeySigner: credentialKeySigner,
+        transactionData: transactionData,
+      );
+    }
+
+    test("is one vp+jwt that the credential's cnf key signed, bound to the "
+        'request', () async {
+      final vcJwt = await signTestVcJwt(vcdm2Credential());
+
+      final vpToken = await present(stored(vcJwt));
+
+      final vpJwt = vpToken['eaa']!.single;
+      final presentation = CompactJws.parse(vpJwt);
+      expect(presentation.header, {
+        'alg': 'ES256',
+        'typ': 'vp+jwt',
+        'cty': 'vp',
+      });
+      expect(presentation.payload['nonce'], 'n-0S6_WzA2Mj');
+      expect(presentation.payload['aud'], 'x509_hash:abc');
+      expect(presentation.payload['type'], ['VerifiablePresentation']);
+
+      // The enveloped credential verifies, and its cnf key signed the
+      // presentation.
+      final envelope =
+          (presentation.payload['verifiableCredential'] as List).single
+              as Map<String, dynamic>;
+      expect(vcJwtOfEnvelope(envelope), vcJwt);
+      final credential = await JoseVcVerifier().verify(
+        vcJwtOfEnvelope(envelope),
+      );
+      expect(credential.verification.errors, isEmpty);
+      final keyStore = JsonWebKeyStore()
+        ..addKey(
+          JsonWebKey.fromJson(credential.cnf!['jwk'] as Map<String, dynamic>),
+        );
+      expect(
+        await JsonWebSignature.fromCompactSerialization(vpJwt).verify(keyStore),
+        isTrue,
+      );
+    });
+
+    test('a query without claims presents the whole credential', () async {
+      final vcJwt = await signTestVcJwt(vcdm2Credential());
+
+      final vpToken = await present(
+        stored(vcJwt),
+        dcqlQuery: DcqlCredentialQuery.fromJson({
+          'credentials': [
+            {
+              'id': 'eaa',
+              'format': 'vp+jwt',
+              'meta': {
+                'type_values': [
+                  ['ExampleEaaCredential'],
+                ],
+              },
+            },
+          ],
+        }),
+      );
+
+      expect(vpToken['eaa'], hasLength(1));
+    });
+
+    test('a key-attested credential signs with its key store', () async {
+      final signed = <Map<String, dynamic>>[];
+      final vcJwt = await signTestVcJwt(vcdm2Credential());
+
+      final vpToken = await present(
+        stored(vcJwt, keyId: 'credential-key'),
+        privateKey: const {},
+        credentialKeySigner: (keyId) {
+          expect(keyId, 'credential-key');
+          return (header, payload) async {
+            signed.add(header);
+            return 'vp.jwt.signature';
+          };
+        },
+      );
+
+      expect(vpToken['eaa'], ['vp.jwt.signature']);
+      expect(signed.single, {'alg': 'ES256', 'typ': 'vp+jwt', 'cty': 'vp'});
+    });
+
+    test('a DID-bound credential names the holder key in kid', () async {
+      final holderDid = didKeyFromJwk(vcJwtHolderJwk);
+      final vcJwt = await signTestVcJwt(
+        vcdm2Credential({
+          'cnf': null,
+          'credentialSubject': {'id': holderDid, 'family_name': 'Doe'},
+        }),
+      );
+
+      final vpToken = await present(stored(vcJwt));
+
+      final header = CompactJws.parse(vpToken['eaa']!.single).header;
+      expect(header['kid'], '$holderDid#${holderDid.substring(8)}');
+    });
+
+    test('refuses transaction data bound to a vp+jwt', () async {
+      final vcJwt = await signTestVcJwt(vcdm2Credential());
+      final types = TransactionDataTypes([const QesApprovalTransactionType()]);
+      final bound = types.parse(
+        [
+          _encode({
+            'type': qesApprovalTransactionType,
+            'credential_ids': ['eaa'],
+            'documentInfos': [
+              {'label': 'Contract', 'hash': 'aGFzaA=='},
+            ],
+          }),
+        ],
+        credentialQueryIds: {'eaa'},
+      );
+
+      await expectLater(
+        present(stored(vcJwt), transactionData: bound),
+        throwsA(
+          isA<ResponseMessage>().having(
+            (message) => message.data?['error'],
+            'error',
+            'invalid_transaction_data',
+          ),
+        ),
+      );
     });
   });
 }

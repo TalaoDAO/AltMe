@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -15,6 +16,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:platform_p256_keys/platform_p256_keys.dart';
 
 import '../support/issuer_signed_fixture.dart';
+import '../support/vc_jwt_fixture.dart';
 
 class _MockCredentialsCubit extends Mock implements CredentialsCubit {}
 
@@ -40,6 +42,23 @@ Uint8List _point(int byte) => Uint8List.fromList([
   ...List.filled(32, byte + 1),
 ]);
 
+/// A [CredentialsCubit] whose profile is custom and whose language is
+/// [languageCode].
+_MockCredentialsCubit _credentialsCubit({String languageCode = 'en'}) {
+  final profileModel = _MockProfileModel();
+  when(() => profileModel.profileType).thenReturn(ProfileType.custom);
+  final langCubit = _MockLangCubit();
+  when(() => langCubit.state).thenReturn(
+    LangState(locale: Locale(languageCode), languageType: LanguageType.en),
+  );
+  final profileCubit = _MockProfileCubit();
+  when(() => profileCubit.state).thenReturn(_FakeProfileState(profileModel));
+  when(() => profileCubit.langCubit).thenReturn(langCubit);
+  final credentialsCubit = _MockCredentialsCubit();
+  when(() => credentialsCubit.profileCubit).thenReturn(profileCubit);
+  return credentialsCubit;
+}
+
 void main() {
   group('buildCredentialAcceptanceItem with platform keys', () {
     late _MockCredentialsCubit credentialsCubit;
@@ -47,19 +66,7 @@ void main() {
     const points = {'mdoc_a': 3, 'mdoc_b': 5, 'mdoc_c': 7};
 
     setUp(() {
-      final profileModel = _MockProfileModel();
-      when(() => profileModel.profileType).thenReturn(ProfileType.custom);
-      final langCubit = _MockLangCubit();
-      when(() => langCubit.state).thenReturn(
-        const LangState(locale: Locale('en'), languageType: LanguageType.en),
-      );
-      final profileCubit = _MockProfileCubit();
-      when(
-        () => profileCubit.state,
-      ).thenReturn(_FakeProfileState(profileModel));
-      when(() => profileCubit.langCubit).thenReturn(langCubit);
-      credentialsCubit = _MockCredentialsCubit();
-      when(() => credentialsCubit.profileCubit).thenReturn(profileCubit);
+      credentialsCubit = _credentialsCubit();
 
       keys = _MockPlatformP256Keys();
       for (final MapEntry(key: alias, value: byte) in points.entries) {
@@ -150,6 +157,128 @@ void main() {
       );
 
       verify(() => keys.delete('mdoc_a')).called(1);
+    });
+  });
+
+  group('buildCredentialAcceptanceItem for vc+jwt', () {
+    Future<CredentialAcceptanceItem> build(
+      Object encoded, {
+      String languageCode = 'en',
+      List<String> keyIds = const [],
+      PlatformP256Keys platformKeys = const PlatformP256Keys(),
+    }) => buildCredentialAcceptanceItem(
+      encodedCredentialFromOIDC4VC: encoded,
+      credentialsCubit: _credentialsCubit(languageCode: languageCode),
+      credentialType: 'ExampleEaaCredential',
+      format: 'vc+jwt',
+      openIdConfiguration: null,
+      jwtDecode: JWTDecode(),
+      keyIds: keyIds,
+      platformKeys: platformKeys,
+    );
+
+    test('stores the compact JWS, with its payload as data', () async {
+      final credential = vcdm2Credential();
+      final vcJwt = await signTestVcJwt(credential);
+
+      final item = await build({
+        'credentials': [
+          {'credential': vcJwt},
+        ],
+      }, languageCode: 'fr');
+
+      final model = item.credentialModel;
+      expect(model.format, 'vc+jwt');
+      expect(model.jwt, vcJwt);
+      expect(model.id, credential['id']);
+      expect(model.data['credentialSubject'], credential['credentialSubject']);
+      expect(model.data['cnf'], credential['cnf']);
+      expect(model.expirationDate, credential['validUntil']);
+      expect(model.issuer, vcJwtIssuer);
+      expect(
+        model.credentialPreview.credentialSubjectModel.issuedBy?.name,
+        'Autorité',
+      );
+      expect(model.keyId, isNull);
+      expect(
+        item.claims.map((claim) => (claim.label, claim.value)),
+        [('family_name', 'Doe'), ('given_name', 'Jane')],
+      );
+    });
+
+    test('reads the draft 13 credential response', () async {
+      final vcJwt = await signTestVcJwt(vcdm2Credential());
+
+      final item = await build({'credential': vcJwt});
+
+      expect(item.credentialModel.jwt, vcJwt);
+    });
+
+    test('keeps several subjects, and shows the first', () async {
+      final item = await build({
+        'credential': await signTestVcJwt(
+          vcdm2Credential({
+            'credentialSubject': [
+              {'id': 'urn:uuid:a', 'family_name': 'Doe'},
+              {'id': 'urn:uuid:b', 'family_name': 'Roe'},
+            ],
+          }),
+        ),
+      });
+
+      final model = item.credentialModel;
+      expect(model.data['credentialSubject'], hasLength(2));
+      expect(model.credentialPreview.credentialSubjectModel.id, 'urn:uuid:a');
+    });
+
+    test('keeps the platform key a copy is bound to', () async {
+      final keys = _MockPlatformP256Keys();
+      final holder = publicJwkOf(vcJwtHolderJwk);
+      Uint8List coordinate(String value) =>
+          base64Url.decode(base64Url.normalize(value));
+      when(() => keys.find('sdjwt_a')).thenAnswer(
+        (_) async => PlatformP256Key(
+          alias: 'sdjwt_a',
+          publicKey: Uint8List.fromList([
+            0x04,
+            ...coordinate(holder['x'] as String),
+            ...coordinate(holder['y'] as String),
+          ]),
+          hardwareBacked: true,
+        ),
+      );
+
+      final item = await build(
+        {
+          'credentials': [
+            {'credential': await signTestVcJwt(vcdm2Credential())},
+          ],
+        },
+        keyIds: ['sdjwt_a'],
+        platformKeys: keys,
+      );
+
+      expect(item.credentialModel.keyId, 'sdjwt_a');
+      verifyNever(() => keys.delete(any()));
+    });
+
+    test('rejects a response without a compact JWS', () {
+      expect(
+        () => build({
+          'credentials': [
+            {'credential': 'not a jws'},
+          ],
+        }),
+        throwsA(isA<ResponseMessage>()),
+      );
+      expect(
+        () => build({
+          'credentials': [
+            {'credential': 42},
+          ],
+        }),
+        throwsA(isA<ResponseMessage>()),
+      );
     });
   });
 }
