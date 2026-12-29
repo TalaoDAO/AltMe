@@ -62,6 +62,14 @@ class ReaderIssuerCubit extends Cubit<ReaderIssuerState> {
       trustedList: trustedList,
       document: document,
     );
+    // Why the trust mark is what it is (#3607).
+    final log = getLogger('ReaderIssuerCubit');
+    for (final line in readerIssuerTrustReport(
+      trustedList: trustedList,
+      document: document,
+    )) {
+      log.i('trust: $line');
+    }
     return ReaderIssuerCubit._(
       isTrusted: document.isIssuerTrusted || trustedIssuer != null,
       docType: document.docType,

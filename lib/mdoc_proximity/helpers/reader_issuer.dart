@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:altme/app/shared/helper_functions/x509_subject_fields.dart';
+import 'package:asn1lib/asn1lib.dart' as asn1lib;
 import 'package:mdoc/mdoc.dart';
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:trusted_list/trusted_list.dart';
+import 'package:x509_plus/x509.dart' as x509;
 
 /// Fetches the OpenID4VCI metadata of the credential issuer at [issuerUrl].
 typedef IssuerMetadataFetcher =
@@ -33,6 +37,173 @@ TrustedEntity? readerTrustedIssuer({
         TrustedEntityCriterion.offersAllVcTypes([document.docType]),
   );
 }
+
+/// Why the issuer of [document] is or is not trusted, line by line, for the
+/// log (#3607).
+///
+/// The trust mark rests on two certificates, the document signer (DS)
+/// certificate of the `x5chain` and the IACA root that issued it, checked two
+/// ways; either is enough:
+/// 1. the ISO/IEC 18013-5 Annex B profile, in the reader session, against the
+///    roots of `readerTrustedRoots` (its errors are in [ReaderDocument]);
+/// 2. the trusted list as in OIDC4VCI issuance ([readerTrustedIssuer]): an
+///    issuer entry listing the document type, one of whose roots signed the
+///    DS certificate.
+///
+/// For each root of each issuer entry, the report says which of the Annex B
+/// conditions for "this root issued the DS certificate" hold (name, key
+/// identifier, ECDSA signature, validity) and whether the trusted-list
+/// signature check passes, so a failing anchor can be told apart from a
+/// missing one.
+List<String> readerIssuerTrustReport({
+  required TrustedList? trustedList,
+  required ReaderDocument document,
+  DateTime? now,
+}) {
+  final at = now ?? DateTime.now();
+  final der = document.issuerCertificateChain.firstOrNull;
+  if (der == null) return ['${document.docType}: no x5chain, nothing to check'];
+  final X509Certificate signer;
+  try {
+    signer = X509Certificate.fromDer(der);
+  } on FormatException catch (e) {
+    return ['${document.docType}: DS certificate unreadable: ${e.message}'];
+  }
+  final authorityKeyId = _keyIdentifier(
+    () => signer.extension(_authorityKeyIdentifierOid)?.authorityKeyIdentifier,
+  );
+  final trustedIssuer = readerTrustedIssuer(
+    trustedList: trustedList,
+    document: document,
+  );
+  final chainLength = document.issuerCertificateChain.length;
+  final signerLine =
+      '${document.docType}: DS certificate "${signer.commonName}", issued by '
+      '"${_issuerCommonName(der)}" (authority key id $authorityKeyId), '
+      'valid ${_day(signer.notBefore)} to ${_day(signer.notAfter)}, '
+      '$chainLength certificate(s) in the x5chain';
+  final profileLine = document.isIssuerTrusted
+      ? '1. ISO/IEC 18013-5 profile: passed'
+      : '1. ISO/IEC 18013-5 profile: failed: '
+            '${document.issuerTrustErrors.join('; ')}';
+  final lines = [signerLine, profileLine];
+  if (trustedList == null) {
+    lines.add('2. trusted list: the wallet holds none');
+  } else {
+    lines.add(
+      '2. trusted list "${trustedList.ecosystem}" (updated '
+      '${trustedList.lastUpdated}, downloaded ${trustedList.uploadDateTime}): '
+      '${trustedIssuer == null ? 'no match' : 'matched "${trustedIssuer.id}"'}',
+    );
+    final signerBase64 = base64.encode(der);
+    for (final entity in trustedList.entities) {
+      if (entity.type != TrustedEntityType.issuer) continue;
+      final listsDocType = (entity.vcTypes ?? const <String>[]).contains(
+        document.docType,
+      );
+      lines.add(
+        '   issuer "${entity.id}": lists ${document.docType}: '
+        '${_yesNo(listsDocType)}',
+      );
+      for (final root in entity.rootCertificates ?? const <String>[]) {
+        final report = _rootReport(
+          root,
+          signer,
+          signerBase64,
+          authorityKeyId,
+          at,
+        );
+        lines.add('     root $report');
+      }
+    }
+  }
+  lines.add(
+    'trust mark: ${document.isIssuerTrusted
+        ? 'trusted (ISO/IEC 18013-5 profile)'
+        : trustedIssuer != null
+        ? 'trusted (trusted list "${trustedIssuer.id}")'
+        : 'not trusted'}',
+  );
+  return lines;
+}
+
+const _authorityKeyIdentifierOid = '2.5.29.35';
+const _subjectKeyIdentifierOid = '2.5.29.14';
+
+String _rootReport(
+  String rootBase64,
+  X509Certificate signer,
+  String signerBase64,
+  String authorityKeyId,
+  DateTime at,
+) {
+  final X509Certificate root;
+  try {
+    root = X509Certificate.fromDer(base64.decode(rootBase64.trim()));
+  } on FormatException catch (e) {
+    return 'unreadable: ${e.message}';
+  }
+  final keyId = _keyIdentifier(
+    () => root.extension(_subjectKeyIdentifierOid)?.subjectKeyIdentifier,
+  );
+  final checks = {
+    'name is the DS issuer': _sameBytes(root.subject, signer.issuer),
+    'key id ($keyId) is the DS authority key id':
+        keyId != 'none' && keyId == authorityKeyId,
+    'ECDSA signature of the DS': signer.isSignedBy(root),
+    'valid now': root.isValidAt(at),
+  };
+  final signedForList = isCertificateSignedByRoot(
+    certificateBase64: signerBase64,
+    rootCertificateBase64: rootBase64.trim(),
+  );
+  final annexB = [
+    for (final MapEntry(:key, :value) in checks.entries)
+      '$key: ${_yesNo(value)}',
+  ].join(', ');
+  return '"${root.commonName}" (${root.signatureAlgorithm}): '
+      'Annex B: $annexB; '
+      'trusted-list signature check: ${_yesNo(signedForList)}';
+}
+
+String _keyIdentifier(Uint8List? Function() read) {
+  try {
+    final id = read();
+    if (id == null) return 'none';
+    return id.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+  } on FormatException {
+    return 'malformed';
+  }
+}
+
+/// The commonName of the issuer of the certificate [der].
+String _issuerCommonName(Uint8List der) {
+  try {
+    final issuer = x509.X509Certificate.fromAsn1(
+      asn1lib.ASN1Sequence.fromBytes(der),
+    ).tbsCertificate.issuer;
+    return issuer?.names
+            .map((attributes) => attributes[x509CommonName])
+            .nonNulls
+            .firstOrNull
+            ?.toString() ??
+        'no CN';
+  } on Object {
+    return 'unreadable';
+  }
+}
+
+bool _sameBytes(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+String _yesNo(bool value) => value ? 'yes' : 'no';
+
+String _day(DateTime date) => date.toIso8601String().substring(0, 10);
 
 /// Where the metadata of the issuer of [document] may be served, most
 /// specific first: the `https` URIs and the DNS names of the document signer

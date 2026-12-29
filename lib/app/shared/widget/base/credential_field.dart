@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+import 'package:altme/app/shared/helper_functions/image_data.dart';
 import 'package:altme/app/shared/helper_functions/value_type_if_null.dart';
 import 'package:altme/app/shared/launch_url/launch_url.dart';
 import 'package:altme/app/shared/widget/base/claim_rows_scope.dart';
@@ -114,17 +113,13 @@ class DisplayCredentialField extends StatelessWidget {
         );
       case 'image/png':
       case 'image/jpeg':
-        late Widget image;
-        try {
-          if (value.startsWith('http')) {
-            image = Image.network(value);
-          } else {
-            final base64Image = value.split(',').last;
-            final byteImage = const Base64Decoder().convert(base64Image);
-            image = Image.memory(byteImage);
-          }
-        } catch (e) {
-          image = const SizedBox.shrink();
+      case jpeg2000MimeType:
+        final Widget image;
+        if (value.startsWith('http')) {
+          image = Image.network(value);
+        } else {
+          final bytes = decodeImageData(value);
+          image = bytes == null ? const SizedBox.shrink() : Image.memory(bytes);
         }
         return Padding(
           padding: padding,
@@ -186,7 +181,7 @@ class DisplayCredentialField extends StatelessWidget {
         textAlign: TextAlign.end,
         uriValue(theme.textTheme, context).copyWithStyle(link),
       ),
-      'image/png' || 'image/jpeg' => Align(
+      'image/png' || 'image/jpeg' || jpeg2000MimeType => Align(
         alignment: AlignmentDirectional.centerEnd,
         child: SizedBox.square(dimension: 96, child: _image()),
       ),
@@ -224,17 +219,15 @@ class DisplayCredentialField extends StatelessWidget {
   }
 
   Widget _image() {
-    try {
-      final image = value.startsWith('http')
-          ? Image.network(value, fit: BoxFit.contain)
-          : Image.memory(
-              const Base64Decoder().convert(value.split(',').last),
-              fit: BoxFit.contain,
-            );
-      return Align(alignment: AlignmentDirectional.centerEnd, child: image);
-    } catch (_) {
-      return const SizedBox.shrink();
+    final Widget image;
+    if (value.startsWith('http')) {
+      image = Image.network(value, fit: BoxFit.contain);
+    } else {
+      final bytes = decodeImageData(value);
+      if (bytes == null) return const SizedBox.shrink();
+      image = Image.memory(bytes, fit: BoxFit.contain);
     }
+    return Align(alignment: AlignmentDirectional.centerEnd, child: image);
   }
 
   TextSpan stringValue(TextTheme textTheme, BuildContext context) {

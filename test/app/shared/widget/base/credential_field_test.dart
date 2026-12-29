@@ -137,6 +137,28 @@ void main() {
       );
     });
 
+    testWidgets('under ClaimRowsScope.none, keeps the title above the value '
+        'across the full width', (tester) async {
+      const json = '{\n  "alg": "ES256",\n  "typ": "dc+sd-jwt"\n}';
+      await pumpRow(
+        tester,
+        const ClaimRowsScope.none(
+          child: CredentialField(
+            title: 'Header',
+            value: json,
+            showVertically: true,
+          ),
+        ),
+      );
+
+      expect(find.byType(Divider), findsNothing);
+      // One text, the title then the value below it, from the card's start.
+      final text = find.textContaining(json, findRichText: true);
+      expect(text, findsOneWidget);
+      expect(find.textContaining('Header', findRichText: true), findsOneWidget);
+      expect(tester.getTopLeft(text).dx, lessThan(50));
+    });
+
     testWidgets('outside the scope, keeps the title above the value', (
       tester,
     ) async {

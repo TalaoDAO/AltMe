@@ -29,7 +29,7 @@ IssuerDisplayInfo resolveIssuerDisplay({
     final header = JWT.decode(signedMetadata).header;
     final leafCert = header != null ? leafCertFromX5c(header) : null;
     final commonName = leafCert != null
-        ? x509SubjectField(leafCert, oidName: 'commonName')
+        ? x509SubjectField(leafCert, oid: x509CommonName)
         : null;
 
     final issuerDisplayInfo = IssuerDisplayInfo(

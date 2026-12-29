@@ -1390,6 +1390,72 @@ void main() {
               ),
             );
           });
+
+          test('finds the subjectAltName after an extension x509_plus '
+              'cannot name', () async {
+            // Self-signed P-256, subject "CN=Verifier", extensions: the
+            // private 1.3.6.1.4.1.99999.1, then subjectAltName
+            // DNS:verifier.example.
+            const certificate =
+                'MIIBWzCCAQKgAwIBAgIUL49P03qbvG3EDFaB0EWc85guWMEwCgYIKoZIzj0EAwIw'
+                'EzERMA8GA1UEAwwIVmVyaWZpZXIwHhcNMjYxMjE0MDkxMzU4WhcNMzYxMjExMDkx'
+                'MzU4WjATMREwDwYDVQQDDAhWZXJpZmllcjBZMBMGByqGSM49AgEGCCqGSM49AwEH'
+                'A0IABIIGKRTeZm25sV554wWhxsN+VmT3kGIGYDJOXOP4Zl+7XZHGvg1OYTvAbahC'
+                'MsZg6ohLYARcE7mZ5R192yaQYbOjNDAyMBMGCSsGAQQBho0fAQQGDAR0ZXN0MBsG'
+                'A1UdEQQUMBKCEHZlcmlmaWVyLmV4YW1wbGUwCgYIKoZIzj0EAwIDRwAwRAIgFmsE'
+                '0pTqelJrsQadrsL88Y3Lrf221QNvMmn4k6uDNY4CIFjsCrvZOsAbJJRmrhC7iLtj'
+                'akxUpHjLfO6N+6eAMo5C';
+
+            final jwk = await checkX509(
+              clientId: 'verifier.example',
+              header: {
+                'x5c': [certificate],
+              },
+              encodedData: '',
+            );
+
+            expect(jwk, isNotNull);
+          });
+
+          // Self-signed P-256, subject "CN=Test Issuer", extensions: basic
+          // constraints and key usage only, no subjectAltName, like a
+          // credential issuer's signing certificate.
+          const certificateWithoutSan =
+              'MIIBTTCB9KADAgECAhQD3EJWHCTKxrijosLF6fDKzwjpNjAKBggqhkjOPQQDAjAW'
+              'MRQwEgYDVQQDDAtUZXN0IElzc3VlcjAeFw0yNjEyMTgxMjM1MzJaFw0zNjEyMTUx'
+              'MjM1MzJaMBYxFDASBgNVBAMMC1Rlc3QgSXNzdWVyMFkwEwYHKoZIzj0CAQYIKoZI'
+              'zj0DAQcDQgAE+LpUWviMLDMv4r+ewJtE9OAL60YE3zFVLNKpHZMrzWjHVmLCbKoG'
+              'kz3XT0zkf40nyHK/7J0Gdep8snF+U9FMBKMgMB4wDAYDVR0TAQH/BAIwADAOBgNV'
+              'HQ8BAf8EBAMCB4AwCgYIKoZIzj0EAwIDSAAwRQIhAN94YKd88B+jQRbas3VikEMO'
+              '2LJX73N1IooAZeVhHFq5AiAqtDXpYQKnrTUP8Ib+j2+h++9qzuKbi8F9/9aFrdtI'
+              'uQ==';
+
+          test('accepts a certificate without subjectAltName when no '
+              'clientId is to be matched', () async {
+            final jwk = await checkX509(
+              clientId: '',
+              header: {
+                'x5c': [certificateWithoutSan],
+              },
+              encodedData: '',
+            );
+
+            expect(jwk, containsPair('kty', 'EC'));
+          });
+
+          test('rejects a certificate without subjectAltName for an '
+              'x509_san_dns clientId', () async {
+            expect(
+              () => checkX509(
+                clientId: 'verifier.example',
+                header: {
+                  'x5c': [certificateWithoutSan],
+                },
+                encodedData: '',
+              ),
+              throwsA(isA<ResponseMessage>()),
+            );
+          });
         });
 
         group('checkVerifierAttestation', () {

@@ -37,6 +37,23 @@ void main() {
     );
   });
 
+  testWidgets('indents a nested claim under its parent', (tester) async {
+    await tester.pumpApp(
+      const ClaimRows(
+        claims: [
+          ClaimEntry(label: 'Place of Birth', value: ''),
+          ClaimEntry(label: 'Locality', value: 'Amarousio', depth: 1),
+        ],
+      ),
+    );
+
+    expect(
+      tester.getTopLeft(find.text('Locality')).dx -
+          tester.getTopLeft(find.text('Place of Birth')).dx,
+      16,
+    );
+  });
+
   testWidgets('the label is regular and the value bold', (tester) async {
     await tester.pumpApp(
       const ClaimRows(

@@ -10,8 +10,8 @@ import 'package:altme/dashboard/home/tab_bar/credentials/widgets/credential_summ
 import 'package:altme/l10n/l10n.dart';
 import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/mdoc_proximity/helpers/mdoc_credential_model.dart';
+import 'package:altme/oidc4vc/helper_function/flatten_claims_for_display.dart';
 import 'package:altme/oidc4vc/model/verifier_trust_info.dart';
-import 'package:altme/oidc4vc/widget/claim_list.dart';
 import 'package:altme/oidc4vc/widget/claim_rows.dart';
 import 'package:altme/scan/cubit/scan_cubit.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
@@ -144,9 +144,9 @@ class _DcqlQueryOfferPickViewState extends State<DcqlQueryOfferPickView> {
   /// the user has gone through.
   int _reviewsSeen = 0;
 
-  /// The match the user picked for each credential query, by query id and
-  /// index in its list of matches. The first match when absent.
-  final _selection = <String, int>{};
+  /// The matches the user picked for each credential query, by query id and
+  /// index in its list of matches. See [selectedMatchIndexes] when absent.
+  var _selection = <String, Set<int>>{};
 
   @override
   Widget build(BuildContext context) {
@@ -267,8 +267,14 @@ class _DcqlQueryOfferPickViewState extends State<DcqlQueryOfferPickView> {
               packageFormatCredentials: packageFormatCredentials,
               candidates: candidates,
               selection: _selection,
-              onSelected: (queryId, index) =>
-                  setState(() => _selection[queryId] = index),
+              onSelected: (queryId, index) => setState(
+                () => _selection = toggleMatch(
+                  matches,
+                  _selection,
+                  queryId,
+                  index,
+                ),
+              ),
             ),
           ],
         ),
@@ -502,6 +508,8 @@ class _DcqlQueryFailureView extends StatelessWidget {
 bool _pathEquals(List<dynamic> first, List<dynamic> second) {
   if (first.length != second.length) return false;
   for (var i = 0; i < first.length; i++) {
+    // A null in the metadata's path, every item of a list, names any one.
+    if (first[i] == null && second[i] is int) continue;
     if (first[i]?.toString() != second[i]?.toString()) return false;
   }
   return true;
@@ -559,9 +567,9 @@ class VerifiableCredentialsColumn extends StatelessWidget {
   final List<DigitalCredential> packageFormatCredentials;
   final List<CredentialModel> candidates;
 
-  /// The match picked for each credential query, by query id and index in
-  /// its matches. The first match when absent.
-  final Map<String, int> selection;
+  /// The matches picked for each credential query, by query id and index in
+  /// its matches. See [selectedMatchIndexes] when absent.
+  final Map<String, Set<int>> selection;
 
   /// Called with the query id and the index of the match the user taps,
   /// when a query matches several credentials.
@@ -634,6 +642,8 @@ class VerifiableCredentialsColumn extends StatelessWidget {
           ),
         for (final entry in entries) ...[
           for (final (index, credential) in entry.value.indexed)
+            // A query with `multiple: true` takes several of its matches,
+            // check boxes; any other takes one, a choice among them.
             _CredentialTile(
               credentialModel:
                   candidates[packageFormatCredentials.indexOf(
@@ -651,7 +661,12 @@ class VerifiableCredentialsColumn extends StatelessWidget {
               // several.
               selected: entry.value.length < 2
                   ? null
-                  : (selection[entry.key] ?? 0) == index,
+                  : selectedMatchIndexes(
+                      result,
+                      selection,
+                      entry.key,
+                    ).contains(index),
+              exclusive: !acceptsMultiple(result.query, entry.key),
               onSelected: () => onSelected?.call(entry.key, index),
             ),
         ],
@@ -668,6 +683,7 @@ class _CredentialTile extends StatelessWidget {
     required this.credential,
     required this.requestedPaths,
     this.selected,
+    this.exclusive = true,
     this.onSelected,
   });
 
@@ -678,10 +694,10 @@ class _CredentialTile extends StatelessWidget {
   /// Whether the user picked this match, when its query has several. `null`
   /// when there is nothing to pick.
   final bool? selected;
-  final VoidCallback? onSelected;
 
-  static String _valueLabel(dynamic value) =>
-      value is Map || value is List ? jsonEncode(value) : value.toString();
+  /// Whether picking this match leaves out the query's other matches.
+  final bool exclusive;
+  final VoidCallback? onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -697,15 +713,23 @@ class _CredentialTile extends StatelessWidget {
           onTap: selected == null ? null : onSelected,
           trailing: selected == null
               ? null
-              : CredentialSelectionMark(selected: selected!),
+              : CredentialSelectionMark(
+                  selected: selected!,
+                  exclusive: exclusive,
+                ),
         ),
         ClaimRows(
           title: context.l10n.sharedDataTitle,
           claims: [
             for (final path in requestedPaths)
-              ClaimEntry(
+              // An object or a list is not shown as JSON: its members follow
+              // its row, one level in, as on the screen adding the card.
+              ...claimRows(
                 label: _translatedTitle(credentialModel, path, languageCode),
-                value: _valueLabel(credential.getValueByPath(path) ?? '—'),
+                value: credential.getValueByPath(path) ?? '—',
+                path: path,
+                labelOf: (path) =>
+                    _translatedTitle(credentialModel, path, languageCode),
               ),
           ],
         ),

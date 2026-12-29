@@ -13,10 +13,23 @@ String? leafCertFromX5c(Map<String, dynamic> jwtHeader) {
   return null;
 }
 
-/// Reads a Subject Distinguished Name field (e.g. 'commonName',
-/// 'organizationName') from a base64-encoded DER x509 certificate, as found
+/// The commonName (CN) subject attribute, 2.5.4.3.
+const x509CommonName = x509.ObjectIdentifier([2, 5, 4, 3]);
+
+/// The organizationName (O) subject attribute, 2.5.4.10.
+const x509OrganizationName = x509.ObjectIdentifier([2, 5, 4, 10]);
+
+/// Reads the subject attribute [oid] (e.g. [x509CommonName],
+/// [x509OrganizationName]) of a base64-encoded DER x509 certificate, as found
 /// in the 'x5c' header of a signed JWT.
-String? x509SubjectField(String certBase64, {required String oidName}) {
+///
+/// The attribute is looked up by OID, never by name: x509_plus's
+/// `ObjectIdentifier.name` throws on the OIDs it has no name for, such as the
+/// `organizationIdentifier` (2.5.4.97) of EUDI access certificates (#3609).
+String? x509SubjectField(
+  String certBase64, {
+  required x509.ObjectIdentifier oid,
+}) {
   try {
     final decoded = base64Decode(certBase64);
     final seq = asn1lib.ASN1Sequence.fromBytes(decoded);
@@ -24,13 +37,9 @@ String? x509SubjectField(String certBase64, {required String oidName}) {
     final subject = cert.tbsCertificate.subject;
     if (subject == null) return null;
 
-    for (final entry in subject.names) {
-      for (final key in entry.keys) {
-        if (key?.name == oidName) {
-          final fieldValue = entry[key]?.toString();
-          return fieldValue;
-        }
-      }
+    for (final attributes in subject.names) {
+      final value = attributes[oid];
+      if (value != null) return value.toString();
     }
     return null;
   } catch (_) {

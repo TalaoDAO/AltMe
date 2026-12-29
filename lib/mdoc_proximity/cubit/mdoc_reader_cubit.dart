@@ -4,6 +4,7 @@ import 'package:altme/app/app.dart';
 import 'package:altme/mdoc_proximity/cubit/mdoc_proximity_cubit.dart';
 import 'package:bloc/bloc.dart';
 import 'package:flutter/services.dart';
+import 'package:mdoc/mdoc.dart' show X509Certificate;
 import 'package:mdoc_proximity/mdoc_proximity.dart';
 
 /// Drives one ISO/IEC 18013-5 reading of an mdoc from a holder's QR code.
@@ -46,6 +47,12 @@ class MdocReaderCubit extends Cubit<ReaderState> {
       return;
     }
 
+    // The IACAs the strict ISO/IEC 18013-5 check accepts (#3607): none means
+    // no trusted list, or no entry of it for the document types asked for.
+    _log.i(
+      'reader: ${trustedRoots.length} trusted roots for ${query.keys}: '
+      '${trustedRoots.map(_rootName).toList()}',
+    );
     try {
       await _reader.start(
         qrUri: qrUri,
@@ -83,6 +90,14 @@ class MdocReaderCubit extends Cubit<ReaderState> {
     ];
     return '${document.docType} $elements, issuer trusted: '
         '${document.isIssuerTrusted} ${document.issuerTrustErrors}';
+  }
+
+  static String _rootName(String pem) {
+    try {
+      return X509Certificate.fromPem(pem).commonName;
+    } on FormatException {
+      return 'unreadable';
+    }
   }
 
   @override

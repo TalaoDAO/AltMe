@@ -6,19 +6,78 @@ import 'package:dcql/dcql.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:selective_disclosure_jwt/selective_disclosure_jwt.dart';
 
+// Whether the credential query [queryId] of [query] accepts several
+// credentials (`multiple: true`, OpenID4VP 1.0 §6.1).
+bool acceptsMultiple(DcqlCredentialQuery query, String queryId) =>
+    query.credentials.any((c) => c.id == queryId && c.multiple);
+
+// The indexes, in the matches of the credential query [queryId], of the
+// credentials to present: those in [selection] for it, else every match
+// of a query with `multiple: true` and the first match of any other.
+Set<int> selectedMatchIndexes(
+  DcqlQueryResult result,
+  Map<String, Set<int>> selection,
+  String queryId,
+) {
+  if (selection[queryId] case final picked?) return picked;
+  final count = result.verifiableCredentials[queryId]?.length ?? 0;
+  if (acceptsMultiple(result.query, queryId)) {
+    return {for (var i = 0; i < count; i++) i};
+  }
+  return {if (count > 0) 0};
+}
+
+// [selection] after the user taps the match at [index] of the credential
+// query [queryId]. A query with `multiple: true` toggles it, but keeps at
+// least one match; any other query presents that match alone.
+Map<String, Set<int>> toggleMatch(
+  DcqlQueryResult result,
+  Map<String, Set<int>> selection,
+  String queryId,
+  int index,
+) {
+  if (!acceptsMultiple(result.query, queryId)) {
+    return {
+      ...selection,
+      queryId: {index},
+    };
+  }
+  final current = selectedMatchIndexes(result, selection, queryId);
+  if (!current.contains(index)) {
+    return {
+      ...selection,
+      queryId: {...current, index},
+    };
+  }
+  if (current.length < 2) return selection;
+  return {
+    ...selection,
+    queryId: {...current}..remove(index),
+  };
+}
+
 // A single DCQL credential query can match several wallet credentials of
 // the same type (e.g. the user holds more than one instance of the
-// requested vct). Only one is presented per query: the one at the index
-// [selection] gives for the query id (the first by default). Trim every
-// match list down to it before the vp_token builder.
+// requested vct). The matches the user selected are presented (see
+// [selectedMatchIndexes]): one for a query without `multiple: true`, as
+// many as they picked for one with it. Trim every match list down to them
+// before the vp_token builder.
 DcqlQueryResult selectMatchPerCredential(
   DcqlQueryResult result,
-  Map<String, int> selection,
+  Map<String, Set<int>> selection,
 ) {
-  final trimmedVerifiableCredentials = {
-    for (final entry in result.verifiableCredentials.entries)
-      entry.key: entry.value.skip(selection[entry.key] ?? 0).take(1),
-  };
+  final trimmedVerifiableCredentials = <String, Iterable<DigitalCredential>>{};
+  for (final MapEntry(key: queryId, value: matches)
+      in result.verifiableCredentials.entries) {
+    final picked = selectedMatchIndexes(result, selection, queryId);
+    final kept = [
+      for (final (index, matched) in matches.indexed)
+        if (picked.contains(index)) matched,
+    ];
+    // A query without `multiple: true` presents exactly one credential.
+    trimmedVerifiableCredentials[queryId] =
+        acceptsMultiple(result.query, queryId) ? kept : kept.take(1);
+  }
 
   final trimmedResult = DcqlQueryResult(
     query: result.query,

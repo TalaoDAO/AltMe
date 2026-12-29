@@ -100,7 +100,6 @@ class MdocProximityView extends StatelessWidget {
           return MdocRequestView(
             documents: session.documents,
             candidates: state.candidates,
-            reader: state.reader,
             onShare: cubit.approve,
             onDecline: () async {
               await cubit.decline();

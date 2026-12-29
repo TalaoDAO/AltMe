@@ -1,10 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 class ClaimEntry {
-  const ClaimEntry({required this.label, required this.value, this.note});
+  const ClaimEntry({
+    required this.label,
+    required this.value,
+    this.note,
+    this.depth = 0,
+  });
 
   final String label;
   final String value;
+
+  /// How far the claim is nested: a member of an object (depth 1) follows
+  /// the object's row (depth 0), indented.
+  final int depth;
 
   /// Said under the label, e.g. that the reader will keep the value.
   final String? note;

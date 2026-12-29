@@ -22,6 +22,44 @@ const _certWithoutCommonName =
     'q3OluthJYwgwCgYIKoZIzj0EAwIDSAAwRQIgCq47YlOFCM9tiEMuNRF2PE0SSuMmeOD+gjrN'
     '5ZPc7fgCIQD3BYLT41dvBITgqyavrvxiPOEVjdPjBrsi9KiQ6uGD+w==';
 
+// Subject "C=FR, O=Verifier Org, organizationIdentifier=NTRFR-000000000,
+// CN=Verifier Common Name": the layout of EUDI access certificates (the
+// haip/3 verifier's), with an organizationIdentifier (2.5.4.97) x509_plus has
+// no name for.
+const _certWithOrganizationIdentifier =
+    'MIIBtjCCAVsCFGpQ1IhZItWrqnGXdDGBPQoW3Dd/MAoGCCqGSM49BAMCMF0xCzAJBgNVBAYT'
+    'AkZSMRUwEwYDVQQKDAxWZXJpZmllciBPcmcxGDAWBgNVBGEMD05UUkZSLTAwMDAwMDAwMDEd'
+    'MBsGA1UEAwwUVmVyaWZpZXIgQ29tbW9uIE5hbWUwHhcNMjYxMjE0MDkxMzU4WhcNMzYxMjEx'
+    'MDkxMzU4WjBdMQswCQYDVQQGEwJGUjEVMBMGA1UECgwMVmVyaWZpZXIgT3JnMRgwFgYDVQRh'
+    'DA9OVFJGUi0wMDAwMDAwMDAxHTAbBgNVBAMMFFZlcmlmaWVyIENvbW1vbiBOYW1lMFkwEwYH'
+    'KoZIzj0CAQYIKoZIzj0DAQcDQgAEggYpFN5mbbmxXnnjBaHGw35WZPeQYgZgMk5c4/hmX7td'
+    'kca+DU5hO8BtqEIyxmDqiEtgBFwTuZnlHX3bJpBhszAKBggqhkjOPQQDAgNJADBGAiEA9ZYZ'
+    'ixAR6HC7ImGfiYmXJU8sZT8RqpsxIPE1v+B6KpcCIQCIrMvetDoOhtHEG9+BP5masvjLB9aZ'
+    'gLsNal4w0D5Rmg==';
+
+// Subject "C=FR, organizationIdentifier=NTRFR-000000000,
+// CN=Verifier Common Name": no organizationName, and the commonName after a
+// field x509_plus has no name for.
+const _certWithoutOrganizationName =
+    'MIIBhjCCAS0CFECcvJAAXd7ZwtfkdTYsn2LjUJLwMAoGCCqGSM49BAMCMEYxCzAJBgNVBAYT'
+    'AkZSMRgwFgYDVQRhDA9OVFJGUi0wMDAwMDAwMDAxHTAbBgNVBAMMFFZlcmlmaWVyIENvbW1v'
+    'biBOYW1lMB4XDTI2MTIxNDA5NTU1N1oXDTM2MTIxMTA5NTU1N1owRjELMAkGA1UEBhMCRlIx'
+    'GDAWBgNVBGEMD05UUkZSLTAwMDAwMDAwMDEdMBsGA1UEAwwUVmVyaWZpZXIgQ29tbW9uIE5h'
+    'bWUwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASCBikU3mZtubFeeeMFocbDflZk95BiBmAy'
+    'Tlzj+GZfu12Rxr4NTmE7wG2oQjLGYOqIS2AEXBO5meUdfdsmkGGzMAoGCCqGSM49BAMCA0cA'
+    'MEQCIA/HU0HAQox+6BV1q/gCOxYgBL4h5LupCN0Yr6ICYKkSAiBSGPlIoU0O+ehTZrUYjYiY'
+    'F65Q1YxX6h/sU1hLRsm0OQ==';
+
+// Subject "C=FR, OU=Verifier Unit": neither organizationName nor commonName.
+const _certWithoutName =
+    'MIIBQzCB6wIUSPvJnccSBMYWxusg1g8Tbs7CzIEwCgYIKoZIzj0EAwIwJTELMAkGA1UEBhMC'
+    'RlIxFjAUBgNVBAsMDVZlcmlmaWVyIFVuaXQwHhcNMjYxMjE0MDk1NTU3WhcNMzYxMjExMDk1'
+    'NTU3WjAlMQswCQYDVQQGEwJGUjEWMBQGA1UECwwNVmVyaWZpZXIgVW5pdDBZMBMGByqGSM49'
+    'AgEGCCqGSM49AwEHA0IABIIGKRTeZm25sV554wWhxsN+VmT3kGIGYDJOXOP4Zl+7XZHGvg1O'
+    'YTvAbahCMsZg6ohLYARcE7mZ5R192yaQYbMwCgYIKoZIzj0EAwIDRwAwRAIgbxd8AB1zptko'
+    'lmhdYI4Y2Ge7ubzOwDhfBC+fLfnin5gCID1HDZ+Hf5gUG/15kP95vKaoDrzD6oDeMrPy3RLj'
+    '47Ke';
+
 void main() {
   final trustedEntity = TrustedEntity(
     id: 'did:web:verifier.example',
@@ -31,11 +69,50 @@ void main() {
   );
 
   group('resolveVerifierDisplay', () {
-    test('uses the commonName of the leaf certificate over the '
-        'organizationName and the trusted entity', () {
+    test('uses the organizationName of the leaf certificate over the '
+        'commonName and the trusted entity', () {
       final display = resolveVerifierDisplay(
         jwtHeader: {
           'x5c': [_certWithCommonName],
+        },
+        trustedEntity: trustedEntity,
+        fallbackHost: 'verifier.example',
+      );
+
+      expect(display.name, 'Verifier Org');
+    });
+
+    test('uses the organizationName of an access certificate, not the '
+        'client_id (#3609)', () {
+      final display = resolveVerifierDisplay(
+        jwtHeader: {
+          'x5c': [_certWithOrganizationIdentifier],
+        },
+        trustedEntity: null,
+        fallbackHost: 'x509_hash:5U_GlPuylgcpgM8YMXFE3VbjKgmj',
+      );
+
+      expect(display.name, 'Verifier Org');
+    });
+
+    test('uses the organizationName when the leaf certificate has no '
+        'commonName', () {
+      final display = resolveVerifierDisplay(
+        jwtHeader: {
+          'x5c': [_certWithoutCommonName],
+        },
+        trustedEntity: trustedEntity,
+        fallbackHost: 'verifier.example',
+      );
+
+      expect(display.name, 'Verifier Org Only');
+    });
+
+    test('falls back to the commonName, read after a subject field '
+        'x509_plus cannot name, when there is no organizationName', () {
+      final display = resolveVerifierDisplay(
+        jwtHeader: {
+          'x5c': [_certWithoutOrganizationName],
         },
         trustedEntity: trustedEntity,
         fallbackHost: 'verifier.example',
@@ -45,10 +122,10 @@ void main() {
     });
 
     test('falls back to the trusted entity name when the leaf certificate '
-        'has no commonName', () {
+        'has neither organizationName nor commonName', () {
       final display = resolveVerifierDisplay(
         jwtHeader: {
-          'x5c': [_certWithoutCommonName],
+          'x5c': [_certWithoutName],
         },
         trustedEntity: trustedEntity,
         fallbackHost: 'verifier.example',

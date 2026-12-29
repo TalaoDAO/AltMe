@@ -56,7 +56,7 @@ class Oidc4vcCredentialPickPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => Oidc4vcCredentialPickCubit(),
+      create: (context) => Oidc4vcCredentialPickCubit(itemCount: items.length),
       child: Oidc4vcCredentialPickView(
         items: items,
         issuerName: issuerName,

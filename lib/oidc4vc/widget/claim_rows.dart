@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:altme/app/app.dart';
 import 'package:altme/app/shared/helper_functions/value_type_if_null.dart';
 import 'package:altme/chat_room/chat_room.dart';
@@ -72,24 +70,28 @@ class _ClaimRow extends StatelessWidget {
           spacing: 16,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    claim.label,
-                    style: theme.textTheme.bodyMedium!.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (note != null)
+              child: Padding(
+                // A nested claim is indented under its parent.
+                padding: EdgeInsetsDirectional.only(start: 16.0 * claim.depth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      note,
-                      style: theme.textTheme.bodySmall!.copyWith(
+                      claim.label,
+                      style: theme.textTheme.bodyMedium!.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                ],
+                    if (note != null)
+                      Text(
+                        note,
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             // Half the row each, the value against the end.
@@ -117,33 +119,29 @@ class _Value extends StatelessWidget {
     // A data: URI image (e.g. a portrait) is shown as a picture, full screen
     // on a tap.
     if (valueTypeIfNull(value) != null) {
-      try {
-        final image = MemoryImage(
-          const Base64Decoder().convert(value.split(',').last),
-        );
-        return Semantics(
-          image: true,
-          button: true,
-          child: GestureDetector(
-            key: const Key('claim_image'),
-            onTap: () => Navigator.of(
-              context,
-            ).push<void>(PhotoViewer.route(imageProvider: image)),
-            // A fixed box: the tap target does not wait for the picture.
-            child: SizedBox.square(
-              dimension: 96,
-              child: Image(
-                image: image,
-                fit: BoxFit.contain,
-                alignment: AlignmentDirectional.centerEnd,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
+      final bytes = decodeImageData(value);
+      if (bytes == null) return const SizedBox.shrink();
+      final image = MemoryImage(bytes);
+      return Semantics(
+        image: true,
+        button: true,
+        child: GestureDetector(
+          key: const Key('claim_image'),
+          onTap: () => Navigator.of(
+            context,
+          ).push<void>(PhotoViewer.route(imageProvider: image)),
+          // A fixed box: the tap target does not wait for the picture.
+          child: SizedBox.square(
+            dimension: 96,
+            child: Image(
+              image: image,
+              fit: BoxFit.contain,
+              alignment: AlignmentDirectional.centerEnd,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-        );
-      } catch (_) {
-        return const SizedBox.shrink();
-      }
+        ),
+      );
     }
     return Text(
       value,

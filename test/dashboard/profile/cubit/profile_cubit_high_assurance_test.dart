@@ -7,6 +7,8 @@ import 'package:altme/lang/cubit/lang_cubit.dart';
 import 'package:altme/lang/cubit/lang_state.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
@@ -215,6 +217,184 @@ void main() {
       await cubit.refreshHighAssuranceProfile();
       expect(calls, 2);
       await cubit.close();
+    });
+  });
+
+  group('ProfileCubit.ensureHighAssuranceProfile (#3605)', () {
+    late int calls;
+
+    ProfileCubit buildCounting() => build(
+      loader: () async {
+        calls++;
+        return served();
+      },
+    );
+
+    setUp(() {
+      calls = 0;
+      stored[SecureStorageKeys.ssiKey] = 'key';
+    });
+
+    test('moves a wallet on another profile to High Assurance and refreshes '
+        'its configuration', () async {
+      stored[SecureStorageKeys.profileType] = ProfileType.custom.toString();
+      final cubit = buildCounting();
+
+      await cubit.ensureHighAssuranceProfile();
+      await pumpEventQueue();
+
+      expect(cubit.state.model.profileType, ProfileType.EUDIW);
+      expect(stored[SecureStorageKeys.profileType], 'ProfileType.EUDIW');
+      expect(calls, 1);
+      expect(
+        cubit.state.model.profileSetting.generalOptions.profileVersion,
+        '32',
+      );
+      await cubit.close();
+    });
+
+    test('refreshes the configuration of a High Assurance wallet', () async {
+      stored[SecureStorageKeys.profileType] = ProfileType.EUDIW.toString();
+      final cubit = buildCounting();
+
+      await cubit.ensureHighAssuranceProfile();
+      await pumpEventQueue();
+
+      expect(cubit.state.model.profileType, ProfileType.EUDIW);
+      expect(calls, 1);
+      await cubit.close();
+    });
+
+    test('keeps an enterprise wallet on its profile, unrefreshed', () async {
+      stored
+        ..[SecureStorageKeys.profileType] = ProfileType.enterprise.toString()
+        ..[SecureStorageKeys.enterpriseProfileSetting] = jsonEncode(
+          ProfileSetting.initial().toJson(),
+        );
+      final cubit = buildCounting();
+
+      await cubit.ensureHighAssuranceProfile();
+      await pumpEventQueue();
+
+      expect(cubit.state.model.profileType, ProfileType.enterprise);
+      expect(calls, 0);
+      await cubit.close();
+    });
+
+    test(
+      'decides nothing when the stored profile could not be loaded',
+      () async {
+        stored
+          ..[SecureStorageKeys.profileType] = ProfileType.enterprise.toString()
+          ..[SecureStorageKeys.oidc4VCIStack] = 'not json';
+        final cubit = buildCounting();
+
+        await cubit.ensureHighAssuranceProfile();
+        await pumpEventQueue();
+
+        expect(cubit.state.status, AppStatus.error);
+        expect(stored[SecureStorageKeys.profileType], 'ProfileType.enterprise');
+        expect(calls, 0);
+        await cubit.close();
+      },
+    );
+  });
+
+  group('High Assurance trusted list (#3607)', () {
+    const otherListUrl = 'https://lists.example/other.json';
+    late List<Uri> downloads;
+    late int status;
+
+    setUp(() {
+      downloads = [];
+      status = 200;
+    });
+
+    /// Serves a trusted list named after the address it is fetched from.
+    http.Client trustedListServer() => MockClient((request) async {
+      downloads.add(request.url);
+      return http.Response(
+        jsonEncode({
+          'ecosystem': request.url.toString(),
+          'lastUpdated': '2026-11-20T10:53:25Z',
+          'entities': <dynamic>[],
+        }),
+        status,
+      );
+    });
+
+    /// A configuration whose trusted list is at [url].
+    Map<String, dynamic> servedWithList(String url) {
+      final json = served();
+      (json['walletSecurityOptions']
+              as Map<String, dynamic>)['trustedListUrl'] =
+          url;
+      return json;
+    }
+
+    String? heldList(ProfileCubit cubit) =>
+        cubit.state.model.trustedList?.ecosystem;
+
+    test('switching to High Assurance downloads its trusted list', () async {
+      await http.runWithClient(() async {
+        final cubit = build();
+
+        await cubit.setProfile(ProfileType.EUDIW);
+        await pumpEventQueue();
+
+        final url = defaults.walletSecurityOptions.trustedListUrl!;
+        expect(downloads, [Uri.parse(url)]);
+        expect(heldList(cubit), url);
+        await cubit.close();
+      }, trustedListServer);
+    });
+
+    test(
+      'a refresh downloads the list a new configuration points to',
+      () async {
+        await http.runWithClient(() async {
+          final cubit = build(loader: () async => servedWithList(otherListUrl));
+          await cubit.setProfile(ProfileType.EUDIW);
+          await pumpEventQueue();
+
+          expect(await cubit.refreshHighAssuranceProfile(), isTrue);
+
+          expect(downloads.last, Uri.parse(otherListUrl));
+          expect(heldList(cubit), otherListUrl);
+          await cubit.close();
+        }, trustedListServer);
+      },
+    );
+
+    test('a refresh keeps the list downloaded today from the same '
+        'address', () async {
+      await http.runWithClient(() async {
+        final cubit = build(loader: () async => served());
+        await cubit.setProfile(ProfileType.EUDIW);
+        await pumpEventQueue();
+
+        expect(await cubit.refreshHighAssuranceProfile(), isTrue);
+
+        expect(downloads, hasLength(1));
+        await cubit.close();
+      }, trustedListServer);
+    });
+
+    test('a refresh downloads the list the wallet lacks', () async {
+      await http.runWithClient(() async {
+        status = 500;
+        final cubit = build(loader: () async => served());
+        await cubit.setProfile(ProfileType.EUDIW);
+        await pumpEventQueue();
+        expect(heldList(cubit), isNull);
+        status = 200;
+
+        expect(await cubit.refreshHighAssuranceProfile(), isTrue);
+
+        expect(downloads, hasLength(2));
+        expect(heldList(cubit), defaults.walletSecurityOptions.trustedListUrl);
+        await cubit.close();
+      }, trustedListServer);
     });
   });
 }

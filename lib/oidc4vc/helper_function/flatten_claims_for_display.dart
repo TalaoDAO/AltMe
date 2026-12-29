@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:altme/app/shared/helper_functions/get_display.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/oidc4vc/widget/claim_list.dart';
+import 'package:oidc4vc/oidc4vc.dart';
 import 'package:selective_disclosure_jwt/selective_disclosure_jwt.dart';
 
 /// The registered and SD-JWT housekeeping claims, which are not data about
@@ -115,11 +116,44 @@ List<ClaimEntry> buildTranslatedClaims({
     return claims;
   }
 
+  final metadataClaims = <(List<dynamic>, Map<String, dynamic>)>[
+    for (final claim in claimsList)
+      if (claim is Map<String, dynamic> && claim['path'] is List)
+        (claim['path'] as List<dynamic>, claim),
+  ];
+
+  /// The display name the metadata gives the claim at [path], if any.
+  String? nameOf(List<dynamic> path) {
+    for (final (claimPath, claim) in metadataClaims) {
+      if (_samePath(claimPath, path)) {
+        final display = getDisplay(claim, languageCode);
+        if (display is Map && display['name'] != null) {
+          return display['name'].toString();
+        }
+      }
+    }
+    return null;
+  }
+
+  String labelOf(List<dynamic> path) => nameOf(path) ?? _readableKey(path.last);
+
+  bool hasListedChildren(List<dynamic> path) => metadataClaims.any(
+    (claim) =>
+        claim.$1.length > path.length &&
+        _samePath(claim.$1.sublist(0, path.length), path),
+  );
+
+  // The paths of an mdoc start at the name space, which is not a parent.
+  final first = credentialModel.format.toString() == VCFormatType.mdoc.vcValue
+      ? 1
+      : 0;
+
+  // A nested claim follows its parent, one level in: a parent the
+  // metadata does not list still gets its row, once.
   final entries = <ClaimEntry>[];
-  for (final claim in claimsList) {
-    if (claim is! Map<String, dynamic>) continue;
-    final path = claim['path'];
-    if (path is! List) continue;
+  final shown = <String>{};
+  for (final (path, _) in metadataClaims) {
+    if (!shown.add(jsonEncode(path))) continue;
 
     // mso_mdoc data elements live under credentialSubject, keyed by name
     // space, while their claim paths start at the name space.
@@ -129,19 +163,33 @@ List<ClaimEntry> buildTranslatedClaims({
         _valueAtPath(credentialModel.data['credentialSubject'], path);
     if (value == null) continue;
 
-    final display = getDisplay(claim, languageCode);
-    final label = (display is Map && display['name'] != null)
-        ? display['name'].toString()
-        : path.map((s) => s == null ? '*' : s.toString()).join(' > ');
+    for (var length = first + 1; length < path.length; length++) {
+      final parent = path.sublist(0, length);
+      if (shown.add(jsonEncode(parent))) {
+        entries.add(
+          ClaimEntry(
+            label: labelOf(parent),
+            value: '',
+            depth: length - 1 - first,
+          ),
+        );
+      }
+    }
 
-    entries.add(
-      ClaimEntry(
-        label: label,
-        value: value is Map || value is List
-            ? jsonEncode(value)
-            : value.toString(),
-      ),
-    );
+    final depth = path.length - 1 - first;
+    if (value is Map && hasListedChildren(path)) {
+      entries.add(ClaimEntry(label: labelOf(path), value: '', depth: depth));
+    } else {
+      entries.addAll(
+        claimRows(
+          label: labelOf(path),
+          value: value,
+          path: path,
+          depth: depth,
+          labelOf: labelOf,
+        ),
+      );
+    }
   }
 
   if (entries.isNotEmpty) return entries;
@@ -167,30 +215,94 @@ dynamic _valueAtPath(dynamic data, List<dynamic> path) {
   return current;
 }
 
+/// The rows of the top-level claims of [data], but those in
+/// [excludeTopLevel], each nested claim below its parent (see [claimRows]).
 List<ClaimEntry> _flatten(
-  dynamic data, {
-  String prefix = '',
+  Map<String, dynamic> data, {
   Set<String> excludeTopLevel = const {},
+}) => [
+  for (final MapEntry(:key, :value) in data.entries)
+    if (!excludeTopLevel.contains(key))
+      ...claimRows(
+        label: key,
+        value: value,
+        path: [key],
+        labelOf: (path) => path.last.toString(),
+      ),
+];
+
+/// The rows of one claim, never its JSON: a plain value in one row; a list
+/// of plain values joined in one row; an object, or a list of objects, as a
+/// row with its [label] only, then its members one level in.
+///
+/// [path] is where the claim is, from the credential's root: a member at
+/// `[...path, key]` is labelled by [labelOf] (by default its key made
+/// readable, `place_of_birth` → `Place Of Birth`), an item of a list by its
+/// position from 1. [format] says how a plain value reads (by default its
+/// `toString`).
+List<ClaimEntry> claimRows({
+  required String label,
+  required Object? value,
+  List<dynamic> path = const [],
+  int depth = 0,
+  String Function(List<dynamic> path)? labelOf,
+  String Function(Object value)? format,
 }) {
-  final entries = <ClaimEntry>[];
-
-  if (data is Map) {
-    data.forEach((key, value) {
-      final keyStr = key.toString();
-      if (prefix.isEmpty && excludeTopLevel.contains(keyStr)) return;
-
-      final label = prefix.isEmpty ? keyStr : '$prefix.$keyStr';
-      if (value is Map || value is List) {
-        entries.addAll(_flatten(value, prefix: label));
-      } else if (value != null) {
-        entries.add(ClaimEntry(label: label, value: value.toString()));
-      }
-    });
-  } else if (data is List) {
-    for (var i = 0; i < data.length; i++) {
-      entries.addAll(_flatten(data[i], prefix: '$prefix[$i]'));
+  final labelAt = labelOf ?? (path) => _readableKey(path.last);
+  final text = format ?? (value) => value.toString();
+  List<ClaimEntry> rows(
+    String label,
+    Object? value,
+    List<dynamic> path,
+    int depth,
+  ) {
+    if (value == null) return const [];
+    if (value is Map) {
+      return [
+        ClaimEntry(label: label, value: '', depth: depth),
+        for (final MapEntry(:key, :value) in value.entries)
+          ...rows(labelAt([...path, key]), value, [...path, key], depth + 1),
+      ];
     }
+    if (value is List) {
+      if (value.every((item) => item is! Map && item is! List)) {
+        return [
+          ClaimEntry(
+            label: label,
+            value: value.whereType<Object>().map(text).join(', '),
+            depth: depth,
+          ),
+        ];
+      }
+      return [
+        ClaimEntry(label: label, value: '', depth: depth),
+        for (var i = 0; i < value.length; i++)
+          ...rows('${i + 1}', value[i], [...path, i], depth + 1),
+      ];
+    }
+    return [ClaimEntry(label: label, value: text(value), depth: depth)];
   }
 
-  return entries;
+  return rows(label, value, path, depth);
+}
+
+/// `place_of_birth` → `Place Of Birth`: the label of a claim the issuer
+/// gave no display name.
+String _readableKey(dynamic key) => key == null
+    ? '*'
+    : key
+          .toString()
+          .split(RegExp('[_-]+'))
+          .where((word) => word.isNotEmpty)
+          .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+          .join(' ');
+
+/// Whether the claim path [a] of the metadata names [b]: a `null` in [a],
+/// every item of a list, names any position.
+bool _samePath(List<dynamic> a, List<dynamic> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i] && !(a[i] == null && b[i] is int)) return false;
+  }
+  return true;
 }

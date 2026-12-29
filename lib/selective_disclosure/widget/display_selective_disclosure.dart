@@ -302,7 +302,10 @@ class DisclosureTitle extends StatelessWidget {
             displayKeyValueFromMap(element.key),
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(
               color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.bold,
+              // In a card of rows, labels are regular: a group heading too.
+              fontWeight: ClaimRowsScope.of(context)
+                  ? FontWeight.normal
+                  : FontWeight.bold,
             ),
           ),
           const Spacer(),

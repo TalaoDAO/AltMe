@@ -28,7 +28,7 @@ void main() {
       BlocProvider<QRCodeScanCubit>.value(
         value: qrCodeScanCubit,
         child: BlocProvider(
-          create: (_) => Oidc4vcCredentialPickCubit(),
+          create: (_) => Oidc4vcCredentialPickCubit(itemCount: 0),
           child: Oidc4vcCredentialPickView(
             items: const [],
             issuerName: 'Issuer Name',
