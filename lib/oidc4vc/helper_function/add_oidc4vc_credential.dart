@@ -380,6 +380,11 @@ Future<CredentialModel> _credentialModel({
 /// [credentialIdToBeDeleted], with the "credential added" message. The user
 /// accepted when the offer was scanned, and the credential may arrive while
 /// they are on any screen, so no confirmation screen opens.
+///
+/// When the Deferred Credential Response carries a `notification_id`
+/// (OpenID4VCI 1.0 §9), the issuer hears `credential_accepted` once the
+/// credential is stored, with [accessToken] (DPoP-bound to [dpopKey], if any)
+/// as for the Deferred Credential Request.
 Future<void> addOIDC4VCCredential({
   required dynamic encodedCredentialFromOIDC4VC,
   required CredentialsCubit credentialsCubit,
@@ -388,6 +393,8 @@ Future<void> addOIDC4VCCredential({
   required OpenIdConfiguration? openIdConfiguration,
   required JWTDecode jwtDecode,
   required QRCodeScanCubit qrCodeScanCubit,
+  required String accessToken,
+  String? dpopKey,
   String? credentialIdToBeDeleted,
   String? issuer,
 }) async {
@@ -400,6 +407,19 @@ Future<void> addOIDC4VCCredential({
     openIdConfiguration: openIdConfiguration,
     jwtDecode: jwtDecode,
   );
+
+  final notification = credentialsCubit.oidc4vc.issuanceNotification(
+    credentialResponse: encodedCredentialFromOIDC4VC,
+    openIdConfiguration: openIdConfiguration,
+    accessToken: accessToken,
+    dpopKey: dpopKey,
+  );
+  if (notification != null) {
+    credentialsCubit.expectIssuanceNotification(
+      credentialId: item.credentialModel.id,
+      notification: notification,
+    );
+  }
 
   if (credentialIdToBeDeleted != null) {
     ///delete pending dummy credential

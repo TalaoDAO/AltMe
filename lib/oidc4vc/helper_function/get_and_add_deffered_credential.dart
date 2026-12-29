@@ -84,6 +84,8 @@ Future<Duration?> getAndAddDefferedCredential({
         ),
         jwtDecode: jwtDecode,
         qrCodeScanCubit: qrCodeScanCubit,
+        accessToken: pendingInfo.accessToken,
+        dpopKey: pendingInfo.dpopKey,
       );
       return null;
   }
