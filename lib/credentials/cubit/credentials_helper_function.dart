@@ -3,7 +3,7 @@ part of 'credentials_cubit.dart';
 ///helper function to generate Tezos/Ethereum AssociatedAddressCredential
 Future<CredentialModel?> generateCryptoAccountOwnershipProof({
   required CryptoAccountData cryptoAccountData,
-  required DIDKitProvider didKitProvider,
+  required VcService vcService,
   required KeyGenerator keyGenerator,
   required String did,
   required CustomOidc4VcProfile customOidc4vcProfile,
@@ -19,46 +19,21 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
   final blockchainType = cryptoAccountData.blockchainType;
   log.i(blockchainType);
   try {
-    final didMethod = getDidMethod(blockchainType);
-
-    log.i('didMethod - $didMethod');
-
     final String jwkKey = await keyGenerator.jwkFromSecretKey(
       secretKey: cryptoAccountData.secretKey,
       accountType: blockchainType.accountType,
     );
+    final accountJwk = jsonDecode(jwkKey) as Map<String, dynamic>;
 
-    final String issuer = didKitProvider.keyToDID(didMethod, jwkKey);
+    /// Every account, Tezos included, is the did:key of its own key: a Tezos
+    /// tz1 account signs Ed25519Signature2018, an EVM account
+    /// EcdsaSecp256k1Signature2019.
+    final String issuer = vcService.didKey(accountJwk);
+    final verificationMethod = vcService.verificationMethod(accountJwk);
 
     log.i('jwkKey - $jwkKey');
-    log.i('didKitProvider.keyToDID - $issuer');
-
-    late String verificationMethod;
-
-    switch (blockchainType) {
-      case BlockchainType.tezos:
-        verificationMethod = '$issuer#blockchainAccountId';
-
-      case BlockchainType.ethereum:
-      case BlockchainType.fantom:
-      case BlockchainType.polygon:
-      case BlockchainType.binance:
-      case BlockchainType.etherlink:
-        //verificationMethod = '$issuer#Recovery2020';
-        verificationMethod = await didKitProvider.keyToVerificationMethod(
-          didMethod,
-          jwkKey,
-        );
-    }
-
+    log.i('issuer - $issuer');
     log.i('verificationMethod - $verificationMethod');
-
-    final options = {
-      'proofPurpose': 'assertionMethod',
-      'verificationMethod': verificationMethod,
-    };
-
-    final verifyOptions = {'proofPurpose': 'assertionMethod'};
     final id = 'urn:uuid:${const Uuid().v4()}';
     final formatter = DateFormat('yyyy-MM-ddTHH:mm:ss');
     final issuanceDate = '${formatter.format(DateTime.now())}Z';
@@ -139,7 +114,6 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
     }
 
     log.i(jsonEncode(associatedAddressCredential.toJson()));
-    late String vc;
     switch (vcFormatType) {
       case VCFormatType.vcSdJWT:
       case VCFormatType.dcSdJWT:
@@ -149,15 +123,10 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
           alg: Alg.ES256K,
         );
 
-        final cryptoAccountPrivateKey = jwkKey;
-
-        const didMethod = AltMeStrings.defaultDIDMethod;
-        final cryptoAccountDid = didKitProvider.keyToDID(
-          didMethod,
-          cryptoAccountPrivateKey,
-        );
-        final cryptoAccountKid = await didKitProvider.keyToVerificationMethod(
-          didMethod,
+        final cryptoAccountPrivateKey =
+            jsonDecode(jwkKey) as Map<String, dynamic>;
+        final cryptoAccountDid = vcService.didKey(cryptoAccountPrivateKey);
+        final cryptoAccountKid = vcService.verificationMethod(
           cryptoAccountPrivateKey,
         );
 
@@ -185,7 +154,7 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
         };
 
         final cryptoAccountTokenParameters = TokenParameters(
-          privateKey: jsonDecode(jwkKey) as Map<String, dynamic>,
+          privateKey: cryptoAccountPrivateKey,
           did: cryptoAccountDid,
           kid: cryptoAccountKid,
           mediaType: vcFormatType == VCFormatType.dcSdJWT
@@ -228,32 +197,29 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
         );
         return credential;
       case VCFormatType.ldpVc:
-        vc = await didKitProvider.issueCredential(
-          jsonEncode(associatedAddressCredential.toJson()),
-          jsonEncode(options),
-          jwkKey,
+        final vc = await vcService.issueCredential(
+          jsonDecode(jsonEncode(associatedAddressCredential.toJson()))
+              as Map<String, dynamic>,
+          privateJwk: accountJwk,
+          verificationMethod: verificationMethod,
         );
-        log.i('didKitProvider.issueCredential - $vc');
+        log.i('vcService.issueCredential - $vc');
 
-        final result = await didKitProvider.verifyCredential(
-          vc,
-          jsonEncode(verifyOptions),
-        );
-        log.i('didKitProvider.verifyCredential - $result');
-        final jsonVerification = jsonDecode(result) as Map<String, dynamic>;
+        final verification = await vcService.verifyCredential(vc);
+        log.i('vcService.verifyCredential - $verification');
 
-        if ((jsonVerification['warnings'] as List<dynamic>).isNotEmpty) {
+        if (verification.warnings.isNotEmpty) {
           log.w(
             'credential verification return warnings',
-            error: jsonVerification['warnings'],
+            error: verification.warnings,
           );
         }
 
         final credentialManifest = blockchainType.credentialManifest;
 
-        if ((jsonVerification['errors'] as List<dynamic>).isNotEmpty) {
-          log.e('failed to verify credential, ${jsonVerification['errors']}');
-          if (jsonVerification['errors'][0] != 'No applicable proof') {
+        if (verification.errors.isNotEmpty) {
+          log.e('failed to verify credential, ${verification.errors}');
+          if (!verification.hasNoApplicableProof) {
             throw ResponseMessage(
               message: ResponseString
                   .RESPONSE_STRING_FAILED_TO_VERIFY_SELF_ISSUED_CREDENTIAL,
@@ -261,7 +227,7 @@ Future<CredentialModel?> generateCryptoAccountOwnershipProof({
           }
         }
         final credential = await _createCredential(
-          vc: vc,
+          vc: jsonEncode(vc),
           oldId: oldId,
           credentialManifest: credentialManifest,
           customOidc4vcProfile: customOidc4vcProfile,

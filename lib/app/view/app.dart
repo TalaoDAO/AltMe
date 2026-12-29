@@ -34,7 +34,6 @@ import 'package:altme/theme/theme_cubit.dart';
 import 'package:altme/theme/theme_repository.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:beacon_flutter/beacon_flutter.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jwt_decode/jwt_decode.dart';
@@ -150,7 +149,7 @@ class App extends StatelessWidget {
               ),
               secureStorageProvider: secureStorageProvider,
               keyGenerator: KeyGenerator(),
-              didKitProvider: DIDKitProvider(),
+              vcService: SsiVcService(),
               oidc4vc: Oidc4vciClientFactory.create(OIDC4VCIDraftType.final1),
               advanceSettingsCubit: context.read<AdvanceSettingsCubit>(),
               jwtDecode: JWTDecode(),

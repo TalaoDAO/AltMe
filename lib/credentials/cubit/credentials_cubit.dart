@@ -11,7 +11,6 @@ import 'package:altme/oidc4vc/helper_function/credential_key_alias.dart';
 import 'package:altme/wallet/wallet.dart';
 import 'package:bloc/bloc.dart';
 import 'package:credential_manifest/credential_manifest.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:intl/intl.dart';
@@ -21,6 +20,7 @@ import 'package:oidc4vc/oidc4vc.dart';
 import 'package:platform_p256_keys/platform_p256_keys.dart';
 import 'package:secure_storage/secure_storage.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 part 'credentials_helper_function.dart';
 
@@ -32,7 +32,7 @@ class CredentialsCubit extends Cubit<CredentialsState> {
   CredentialsCubit({
     required this.credentialsRepository,
     required this.secureStorageProvider,
-    required this.didKitProvider,
+    required this.vcService,
     required this.advanceSettingsCubit,
     required this.keyGenerator,
     required this.jwtDecode,
@@ -46,7 +46,7 @@ class CredentialsCubit extends Cubit<CredentialsState> {
   final CredentialsRepository credentialsRepository;
   final SecureStorageProvider secureStorageProvider;
 
-  final DIDKitProvider didKitProvider;
+  final VcService vcService;
   final KeyGenerator keyGenerator;
   final AdvanceSettingsCubit advanceSettingsCubit;
   final JWTDecode jwtDecode;
@@ -688,7 +688,7 @@ class CredentialsCubit extends Cubit<CredentialsState> {
     for (final format in formatsSupported) {
       final credential = await generateCryptoAccountOwnershipProof(
         cryptoAccountData: cryptoAccountData,
-        didKitProvider: didKitProvider,
+        vcService: vcService,
         keyGenerator: keyGenerator,
         did: did,
         customOidc4vcProfile: profileCubit
@@ -1011,6 +1011,77 @@ class CredentialsCubit extends Cubit<CredentialsState> {
     }
 
     return dummies;
+  }
+
+  /// Re-issues the stored crypto account ownership cards (`ldp_vc`) that
+  /// didkit issued as `did:pkh` (Tezos), which nothing verifies anymore: each
+  /// becomes the did:key of its account key, keeping its card id, subject and
+  /// history. A card whose account is no longer in the wallet is left as it
+  /// is. Run it once the crypto accounts are loaded; it changes nothing on the
+  /// next start.
+  Future<void> migrateCryptoAccountOwnershipCards() async {
+    final log = getLogger('migrateCryptoAccountOwnershipCards');
+    final cryptoAccounts = walletCubit.state.cryptoAccount.data;
+    if (cryptoAccounts.isEmpty) return;
+
+    final savedCredentials = await credentialsRepository.findAll();
+    for (final credential in savedCredentials) {
+      final issuer = credential.data['issuer'];
+      final subject = credential.data['credentialSubject'];
+      if (credential.jwt != null ||
+          issuer is! String ||
+          !issuer.startsWith('did:pkh:') ||
+          subject is! Map<String, dynamic>) {
+        continue;
+      }
+      final associatedAddress = subject['associatedAddress'];
+      final subjectDid = subject['id'];
+      if (associatedAddress is! String || subjectDid is! String) continue;
+
+      final account = cryptoAccounts
+          .where((account) => account.walletAddress == associatedAddress)
+          .firstOrNull;
+      if (account == null) {
+        log.w('no crypto account for ${credential.id}, left as it is');
+        continue;
+      }
+      final profileType =
+          ProfileType.values
+              .where((type) => type.getVCId == credential.profileLinkedId)
+              .firstOrNull ??
+          profileCubit.state.model.profileType;
+
+      final reissued = await generateCryptoAccountOwnershipProof(
+        cryptoAccountData: account,
+        vcService: vcService,
+        keyGenerator: keyGenerator,
+        did: subjectDid,
+        // An ldp_vc ownership card uses neither the profile's OIDC4VC
+        // options nor the holder's private key.
+        customOidc4vcProfile: profileCubit
+            .state
+            .model
+            .profileSetting
+            .selfSovereignIdentityOptions
+            .customOidc4vcProfile,
+        oidc4vc: oidc4vc,
+        privateKey: const {},
+        profileType: profileType,
+        vcFormatType: VCFormatType.ldpVc,
+        oldId: credential.id,
+      );
+      if (reissued == null) {
+        log.e('could not re-issue ${credential.id}, left as it is');
+        continue;
+      }
+      await credentialsRepository.update(
+        reissued.copyWith(
+          activities: credential.activities,
+          profileLinkedId: credential.profileLinkedId,
+        ),
+      );
+      log.i('re-issued ${credential.id} as ${reissued.data['issuer']}');
+    }
   }
 
   Future<void> generateCryptoAccountsCards(

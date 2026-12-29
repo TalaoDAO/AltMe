@@ -17,7 +17,6 @@ import 'package:altme/lang/cubit/lang_cubit.dart' as _i15;
 import 'package:altme/oidc4vc/model/oidc4vci_state.dart' as _i21;
 import 'package:altme/wallet/wallet.dart' as _i10;
 import 'package:bloc/bloc.dart' as _i19;
-import 'package:did_kit/did_kit.dart' as _i6;
 import 'package:dio/dio.dart' as _i4;
 import 'package:jwt_decode/jwt_decode.dart' as _i8;
 import 'package:logger/src/logger.dart' as _i2;
@@ -64,12 +63,6 @@ class _FakeDio_2 extends _i1.SmartFake implements _i4.Dio {
 class _FakeCredentialsRepository_3 extends _i1.SmartFake
     implements _i5.CredentialsRepository {
   _FakeCredentialsRepository_3(Object parent, Invocation parentInvocation)
-    : super(parent, parentInvocation);
-}
-
-class _FakeDIDKitProvider_4 extends _i1.SmartFake
-    implements _i6.DIDKitProvider {
-  _FakeDIDKitProvider_4(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -323,15 +316,12 @@ class MockCredentialsCubit extends _i1.Mock implements _i13.CredentialsCubit {
           as _i3.SecureStorageProvider);
 
   @override
-  _i6.DIDKitProvider get didKitProvider =>
+  _i23.VcService get vcService =>
       (super.noSuchMethod(
-            Invocation.getter(#didKitProvider),
-            returnValue: _FakeDIDKitProvider_4(
-              this,
-              Invocation.getter(#didKitProvider),
-            ),
+            Invocation.getter(#vcService),
+            returnValue: _FakeVcService_25(this, Invocation.getter(#vcService)),
           )
-          as _i6.DIDKitProvider);
+          as _i23.VcService);
 
   @override
   _i7.KeyGenerator get keyGenerator =>

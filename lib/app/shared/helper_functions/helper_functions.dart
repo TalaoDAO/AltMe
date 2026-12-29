@@ -2391,24 +2391,6 @@ Future<Map<String, dynamic>?> checkVerifierAttestation({
   return (null, null);
 }
 
-String getDidMethod(BlockchainType blockchainType) {
-  late String didMethod;
-
-  switch (blockchainType) {
-    case BlockchainType.tezos:
-      didMethod = AltMeStrings.cryptoTezosDIDMethod;
-
-    case BlockchainType.ethereum:
-    case BlockchainType.fantom:
-    case BlockchainType.polygon:
-    case BlockchainType.binance:
-    case BlockchainType.etherlink:
-      didMethod = AltMeStrings.cryptoEVMDIDMethod;
-  }
-
-  return didMethod;
-}
-
 /// Whether the Authorization Server's metadata is resolved through the
 /// issuer's `authorization_servers` link, which every generation after
 /// draft11 does.

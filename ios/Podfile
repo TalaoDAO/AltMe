@@ -64,14 +64,6 @@ post_install do |installer|
         config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = $iOSVersion
       end
 
-      # --- didkit fix ---
-      if target.name == 'didkit'
-        config.build_settings['STRIP_STYLE'] = 'non-global'
-        config.build_settings['OTHER_LDFLAGS'] ||= ['$(inherited)']
-        lib_path = "/Users/romualdbarbe/Documents/tmp/spruceid/didkit/lib/flutter/ios/libdidkit.a"
-        config.build_settings['OTHER_LDFLAGS'] << "-force_load #{lib_path}"
-      end
-      # --- end didkit fix ---
     end
   end
 end

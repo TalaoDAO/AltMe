@@ -43,6 +43,12 @@ Future<bool> isWalletCreated({
     walletConnectCubit: walletConnectCubit,
   );
 
+  try {
+    await credentialsCubit.migrateCryptoAccountOwnershipCards();
+  } catch (e, s) {
+    log.e('crypto account cards migration failed', error: e, stackTrace: s);
+  }
+
   log.i('wallet initialisation');
   await credentialsCubit.loadAllCredentials();
 

@@ -40,15 +40,8 @@ _\*Altme works on iOS and Android._
 To manually build Altme for either Android or iOS, you will need to install
 the following dependencies:
 
-- Rust
 - Java 7 or higher
 - Flutter (`dev` channel)
-- [DIDKit](https://github.com/spruceid/didkit)/[SSI](https://github.com/spruceid/ssi)
-
-### Rust
-
-It is recommended to use [rustup](https://www.rust-lang.org/tools/install) to
-manage your Rust installation.
 
 ### Java
 
@@ -84,16 +77,6 @@ and resolve any issues that arise before proceeding to the next steps.
 ```bash
 $ flutter doctor
 ```
-
-### DIDKit and SSI
-
-This project also depends on two other [`Spruce`](https://github.com/spruceid) projects,
-[`DIDKit`](https://github.com/spruceid/didkit) and
-[`SSI`](https://github.com/spruceid/ssi).
-
-These projects are all configured to work with relative paths by default,
-so it is recommended to clone them all under the same root directory, for
-example `$HOME/$FOLDER_NAME/{didkit,ssi,altme}`.
 
 ## Target-Specific Dependencies
 
@@ -162,36 +145,9 @@ with Homebrew on MacOS.
 $ brew install cocoapods
 ```
 
-## Building DIDKit for different targets
-
-### Android
-
-To build `DIDKit` for the Android targets, you will go to the root of `DIDKit`
-and run:
-
-```bash
-$ make -C lib install-rustup-android
-$ make -C lib ../target/test/java.stamp
-$ make -C lib ../target/test/android.stamp
-$ make -C lib ../target/test/flutter.stamp
-$ cargo build
-```
-
-_This may take some time as it compiles the entire project for multiple targets_
-
-### iOS
-
-To build DIDKit for the iOS targets, you will go to the root of `DIDKit` and run:
-
-```bash
-$ make -C lib install-rustup-ios
-$ make -C lib ../target/test/ios.stamp
-$ cargo build
-```
-
 ## Shortcut setup
 
-In order to handle installation of didkit, ssi and altme, we can run shortcut script. We can also get the warnings if we have not configured the required things for building Altme.
+In order to handle installation of altme, we can run shortcut script. We can also get the warnings if we have not configured the required things for building Altme.
 
 For consistent app builts we can use [`fvm`](https://fvm.app/docs/getting_started/installation).
 
@@ -370,7 +326,7 @@ on Android and Keychain on iOS.
 The flow of events and actions is listed below:
 
 - User is presented a credential preview to review and make a decision;
-- App generates `didKey` from the stored private key using `DIDKit.keyToDIDKey`;
+- App generates `didKey` from the stored private key using `VcService.didKey` (package `vc_data_model`);
 - App makes a POST request to the initial URL with the subject set to the `didKey`;
 - App receives and stores the new credential;
 - User is redirect back to the wallet.
@@ -402,7 +358,7 @@ chosen DID._
 After receiving a `VerifiablePresentationRequest` from a trusted host, the app
 calls the API with `presentation` the form body, that value is a JSON encoded
 string with the presentation obtained from the selected credential and signed
-with the credential's private key using `DIDKit.issuePresentation`.
+with the credential's private key using `VcService.issuePresentation` (package `vc_data_model`).
 
 Here are some of the parameters used to generate a presentation:
 
@@ -420,8 +376,8 @@ Here are some of the parameters used to generate a presentation:
 The flow of events and actions is listed below:
 
 - User is presented a presentation request to review and make a decision;
-- App generates `didKey` from the stored private key using `DIDKit.keyToDIDKey`;
-- App issues a presentation using `DIDKit.issuePresentation`;
+- App generates `didKey` from the stored private key using `VcService.didKey` (package `vc_data_model`);
+- App issues a presentation using `VcService.issuePresentation` (package `vc_data_model`);
 - App makes a POST request to the initial URL with the presentation;
 - User is redirect back to the wallet.
 

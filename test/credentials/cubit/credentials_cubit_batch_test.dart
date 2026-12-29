@@ -3,13 +3,13 @@ import 'package:altme/credentials/credentials.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/key_generator/key_generator.dart';
 import 'package:altme/wallet/wallet.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jwt_decode/jwt_decode.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oidc4vc/oidc4vc.dart';
 import 'package:platform_p256_keys/platform_p256_keys.dart';
 import 'package:secure_storage/secure_storage.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 import '../../test_objects.dart';
 
@@ -80,7 +80,7 @@ void main() {
     cubit = CredentialsCubit(
       credentialsRepository: repository,
       secureStorageProvider: _MockSecureStorageProvider(),
-      didKitProvider: DIDKitProvider(),
+      vcService: SsiVcService(),
       advanceSettingsCubit: advanceSettingsCubit,
       keyGenerator: _MockKeyGenerator(),
       jwtDecode: JWTDecode(),

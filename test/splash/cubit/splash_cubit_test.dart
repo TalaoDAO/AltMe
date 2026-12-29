@@ -33,6 +33,9 @@ class MockMatrixNotificationCubit extends MockCubit<ChatRoomState>
 class MockCredentialsCubit extends MockCubit<CredentialsState>
     implements CredentialsCubit {
   @override
+  Future<void> migrateCryptoAccountOwnershipCards() async {}
+
+  @override
   Future<void> loadAllCredentials() async {}
 }
 

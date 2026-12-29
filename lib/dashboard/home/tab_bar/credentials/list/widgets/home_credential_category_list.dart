@@ -1,11 +1,13 @@
+import 'dart:convert';
+
 import 'package:altme/app/app.dart';
 import 'package:altme/dashboard/dashboard.dart';
 import 'package:altme/key_generator/key_generator.dart';
 import 'package:altme/wallet/wallet.dart';
-import 'package:did_kit/did_kit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oidc4vc/oidc4vc.dart';
+import 'package:vc_data_model/vc_data_model.dart';
 
 class HomeCredentialCategoryList extends StatefulWidget {
   const HomeCredentialCategoryList({
@@ -29,14 +31,14 @@ class _HomeCredentialCategoryListState
     if (currentAccount == null) {
       return '';
     }
-    final didMethod = getDidMethod(currentAccount.blockchainType);
-
     final String jwkKey = await KeyGenerator().jwkFromSecretKey(
       secretKey: currentAccount.secretKey,
       accountType: currentAccount.blockchainType.accountType,
     );
 
-    final String issuer = DIDKitProvider().keyToDID(didMethod, jwkKey);
+    final String issuer = SsiVcService().didKey(
+      jsonDecode(jwkKey) as Map<String, dynamic>,
+    );
 
     return issuer;
   }
