@@ -165,4 +165,5 @@ enum ResponseString {
   RESPONSE_STRING_recoveryPhraseIncorrectErrorMessage,
   RESPONSE_STRING_invalidCode,
   RESPONSE_STRING_policyViolation,
+  RESPONSE_STRING_issuerNotVerified,
 }

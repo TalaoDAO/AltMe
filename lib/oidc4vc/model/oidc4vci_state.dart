@@ -23,6 +23,7 @@ class Oidc4VCIState {
     this.oAuthClientAttestation,
     this.oAuthClientAttestationPop,
     this.dpop = false,
+    this.authorizationResponseIss = false,
     this.clientAuthentication,
   });
 
@@ -63,6 +64,12 @@ class Oidc4VCIState {
   /// again, and a profile switched in between must not change them.
   @JsonKey(defaultValue: false)
   final bool dpop;
+
+  /// Whether the authorization response must carry `iss` (RFC 9207 §2.4),
+  /// decided when the flow started. An `iss` that is there is compared with
+  /// [authorizationServer] whatever this says.
+  @JsonKey(defaultValue: false)
+  final bool authorizationResponseIss;
 
   /// Null for a state saved before the policies: the profile's own applies.
   final ClientAuthentication? clientAuthentication;
@@ -105,6 +112,7 @@ class Oidc4VCIState {
     String? oAuthClientAttestation,
     String? oAuthClientAttestationPop,
     bool? dpop,
+    bool? authorizationResponseIss,
     ClientAuthentication? clientAuthentication,
   }) {
     return Oidc4VCIState(
@@ -127,6 +135,8 @@ class Oidc4VCIState {
       oAuthClientAttestationPop:
           oAuthClientAttestationPop ?? this.oAuthClientAttestationPop,
       dpop: dpop ?? this.dpop,
+      authorizationResponseIss:
+          authorizationResponseIss ?? this.authorizationResponseIss,
       clientAuthentication: clientAuthentication ?? this.clientAuthentication,
     );
   }

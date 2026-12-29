@@ -2115,9 +2115,15 @@ ${const JsonEncoder.withIndent('  ').convert(payload)}
     );
   }
 
+  /// Exchanges the code of an authorization response for the credentials
+  /// selected before the browser round trip.
+  ///
+  /// [authorizationResponseIssuer] is the response's `iss` parameter (RFC
+  /// 9207), null when it has none.
   Future<void> authorizedFlowCompletion({
     required Map<String, dynamic> statePayload,
     required String codeForAuthorisedFlow,
+    required String? authorizationResponseIssuer,
     required QRCodeScanCubit qrCodeScanCubit,
   }) async {
     try {
@@ -2162,6 +2168,33 @@ ${state.uri}
       if (oidc4vciDraftType == null) {
         throw Exception();
       }
+
+      // RFC 9207 §2.4: a response that may come from another authorization
+      // server than the one the request went to (a mix-up attack) is refused
+      // before its code, or anything else, goes to any endpoint.
+      final expectedIssuer = oidc4VCIState.authorizationServer;
+      final issuerError = checkAuthorizationResponseIssuer(
+        iss: authorizationResponseIssuer,
+        expectedIssuer: expectedIssuer,
+        issRequired: oidc4VCIState.authorizationResponseIss,
+      );
+      if (issuerError != null) {
+        throw ResponseMessage(
+          message: ResponseString.RESPONSE_STRING_issuerNotVerified,
+          data: {
+            'error_description': switch (issuerError) {
+              AuthorizationResponseIssuerError.mismatch =>
+                'The authorization response names the issuer '
+                    '$authorizationResponseIssuer, but the request was sent '
+                    'to ${expectedIssuer ?? 'a server with no known issuer'}.',
+              AuthorizationResponseIssuerError.missing =>
+                'The authorization response has no iss parameter, which '
+                    'this authorization server must send (RFC 9207).',
+            },
+          },
+        );
+      }
+
       final issuerOpenIdConfiguration = await oidc4vc.getIssuerMetaData(
         baseUrl: oidc4VCIState.issuer,
         dio: client.dio,

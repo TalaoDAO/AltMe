@@ -187,6 +187,52 @@ void main() {
 
       expect(savedState().attestationChallengeEndpoint, _challengeEndpoint);
     });
+
+    test('keeps whether the authorization response must carry iss for the '
+        'check that follows the browser round trip', () async {
+      for (final issRequired in [true, false]) {
+        await authorizationUri(
+          IssuanceDecisions(
+            par: false,
+            walletAttestation: false,
+            attestationChallenge: false,
+            dpop: false,
+            keyAttestation: false,
+            authorizationResponseIss: issRequired,
+          ),
+        );
+
+        expect(savedState().authorizationResponseIss, issRequired);
+      }
+    });
+  });
+
+  group('Oidc4VCIState.authorizationResponseIss', () {
+    final state = Oidc4VCIState(
+      codeVerifier: 'verifier',
+      challenge: 'challenge',
+      selectedCredentials: const [],
+      issuer: _issuer,
+      isEBSI: false,
+      publicKeyForDPo: '{}',
+      oidc4vciDraft: '1.0',
+      tokenEndpoint: '$_issuer/token',
+      authorizationResponseIss: true,
+    );
+
+    test('survives storage', () {
+      final stored = Oidc4VCIState.fromJson(
+        jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>,
+      );
+
+      expect(stored.authorizationResponseIss, isTrue);
+    });
+
+    test('is off for a state saved before it was kept', () {
+      final legacy = state.toJson()..remove('authorizationResponseIss');
+
+      expect(Oidc4VCIState.fromJson(legacy).authorizationResponseIss, isFalse);
+    });
   });
 
   group('Oidc4VCIState.resumedAuthorizationServerConfiguration', () {

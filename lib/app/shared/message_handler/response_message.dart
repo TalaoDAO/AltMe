@@ -940,6 +940,11 @@ class ResponseMessage with MessageHandler {
           final message =
               ResponseString.RESPONSE_STRING_policyViolation.localise(context);
           return message;
+
+        case ResponseString.RESPONSE_STRING_issuerNotVerified:
+          final message = ResponseString
+              .RESPONSE_STRING_issuerNotVerified.localise(context);
+          return message;
       }
     }
     return '';

@@ -25,6 +25,8 @@ Oidc4VCIState _$Oidc4VCIStateFromJson(Map<String, dynamic> json) =>
       oAuthClientAttestation: json['oAuthClientAttestation'] as String?,
       oAuthClientAttestationPop: json['oAuthClientAttestationPop'] as String?,
       dpop: json['dpop'] as bool? ?? false,
+      authorizationResponseIss:
+          json['authorizationResponseIss'] as bool? ?? false,
       clientAuthentication: $enumDecodeNullable(
         _$ClientAuthenticationEnumMap,
         json['clientAuthentication'],
@@ -49,6 +51,7 @@ Map<String, dynamic> _$Oidc4VCIStateToJson(Oidc4VCIState instance) =>
       'oAuthClientAttestation': instance.oAuthClientAttestation,
       'oAuthClientAttestationPop': instance.oAuthClientAttestationPop,
       'dpop': instance.dpop,
+      'authorizationResponseIss': instance.authorizationResponseIss,
       'clientAuthentication':
           _$ClientAuthenticationEnumMap[instance.clientAuthentication],
     };

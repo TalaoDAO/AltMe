@@ -404,4 +404,6 @@ class GlobalMessage {
 
   String get RESPONSE_STRING_invalidCode => l10n.invalidCode;
   String get RESPONSE_STRING_policyViolation => l10n.policyViolation;
+  String get RESPONSE_STRING_issuerNotVerified =>
+      l10n.issuerNotVerifiedDescription;
 }

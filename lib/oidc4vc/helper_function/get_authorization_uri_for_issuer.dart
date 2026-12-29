@@ -50,6 +50,7 @@ Future<Uri?> getAuthorizationUriForIssuer({
                 .rawConfiguration?['challenge_endpoint']
             as String?,
     dpop: decisions.dpop,
+    authorizationResponseIss: decisions.authorizationResponseIss,
     clientAuthentication: clientAuthentication,
   );
   late Oidc4VCIState oidc4VCIState;

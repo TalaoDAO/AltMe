@@ -224,4 +224,85 @@ void main() {
       verifyNever(() => profileCubit.addOidc4VCI(any()));
     });
   });
+
+  group('authorizedFlowCompletion (RFC 9207 §2.4)', () {
+    const authorizationServer = 'https://as.example';
+
+    void savedState({required bool issRequired}) =>
+        when(() => profileCubit.getOidc4VCIState('challenge')).thenReturn(
+          Oidc4VCIState(
+            codeVerifier: 'verifier',
+            challenge: 'challenge',
+            selectedCredentials: const ['pid'],
+            issuer: 'https://issuer.example',
+            isEBSI: false,
+            publicKeyForDPo: '{}',
+            oidc4vciDraft: OIDC4VCIDraftType.final1.numbering,
+            tokenEndpoint: '$authorizationServer/token',
+            authorizationServer: authorizationServer,
+            authorizationResponseIss: issRequired,
+          ),
+        );
+
+    Future<void> complete({required String? iss}) =>
+        cubit.authorizedFlowCompletion(
+          statePayload: const {'challenge': 'challenge'},
+          codeForAuthorisedFlow: 'code',
+          authorizationResponseIssuer: iss,
+          qrCodeScanCubit: cubit,
+        );
+
+    void expectRefusedBeforeAnyRequest() {
+      expect(cubit.state.status, QrScanStatus.error);
+      final error = cubit.state.message?.messageHandler as ResponseMessage?;
+      expect(error?.message, ResponseString.RESPONSE_STRING_issuerNotVerified);
+      verifyZeroInteractions(oidc4vc);
+      verifyZeroInteractions(client);
+      verifyNever(() => profileCubit.deleteOidc4VCIState(any()));
+    }
+
+    test('refuses a response from another issuer before the token request '
+        '(FAPI2 invalid-authorization-response-iss)', () async {
+      for (final issRequired in [true, false]) {
+        savedState(issRequired: issRequired);
+
+        await complete(iss: 'https://attacker.example');
+
+        expectRefusedBeforeAnyRequest();
+      }
+    });
+
+    test('refuses a response without iss when the flow requires it', () async {
+      savedState(issRequired: true);
+
+      await complete(iss: null);
+
+      expectRefusedBeforeAnyRequest();
+    });
+
+    test('goes on with the issuer the request was sent to, or without iss '
+        'when it is optional', () async {
+      when(
+        () => oidc4vc.getIssuerMetaData(
+          baseUrl: any(named: 'baseUrl'),
+          dio: any(named: 'dio'),
+        ),
+      ).thenThrow(Exception('reached the issuer'));
+
+      for (final (iss, issRequired) in [
+        (authorizationServer, true),
+        (null, false),
+      ]) {
+        savedState(issRequired: issRequired);
+
+        await complete(iss: iss);
+      }
+      verify(
+        () => oidc4vc.getIssuerMetaData(
+          baseUrl: 'https://issuer.example',
+          dio: any(named: 'dio'),
+        ),
+      ).called(2);
+    });
+  });
 }

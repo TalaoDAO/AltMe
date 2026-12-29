@@ -425,6 +425,7 @@ final qrCodeBlocListener = BlocListener<QRCodeScanCubit, QRCodeScanState>(
             await context.read<QRCodeScanCubit>().authorizedFlowCompletion(
               statePayload: statePayload,
               codeForAuthorisedFlow: codeForAuthorisedFlow,
+              authorizationResponseIssuer: uri.queryParameters['iss'],
               qrCodeScanCubit: context.read<QRCodeScanCubit>(),
             );
           }

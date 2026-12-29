@@ -535,6 +535,9 @@ extension ResponseStringX on ResponseString {
 
       case ResponseString.RESPONSE_STRING_policyViolation:
         return globalMessage.RESPONSE_STRING_policyViolation;
+
+      case ResponseString.RESPONSE_STRING_issuerNotVerified:
+        return globalMessage.RESPONSE_STRING_issuerNotVerified;
     }
   }
 }
