@@ -70,10 +70,15 @@ void main() {
       ),
     ).thenAnswer((_) async {});
 
+    final profileCubit = _MockProfileCubit();
+    when(
+      () => profileCubit.state,
+    ).thenReturn(ProfileState(model: ProfileModel.empty()));
+
     cubit = QRCodeScanCubit(
       client: _MockDioClient(),
       scanCubit: scanCubit,
-      profileCubit: _MockProfileCubit(),
+      profileCubit: profileCubit,
       credentialsCubit: _MockCredentialsCubit(),
       queryByExampleCubit: _MockQueryByExampleCubit(),
       deepLinkCubit: _MockDeepLinkCubit(),
@@ -91,6 +96,66 @@ void main() {
   setUpAll(() => registerFallbackValue(Uri()));
 
   tearDown(() => cubit.close());
+
+  group('redirect_uri alongside response_uri (OpenID4VP 1.0 §8.2)', () {
+    const responseUri = 'https://verifier.example/response';
+
+    Uri request(String responseMode, {String? redirectUri}) {
+      final requestObject = {
+        'client_id': 'x509_hash:abc',
+        'response_type': 'vp_token',
+        'response_mode': responseMode,
+        'response_uri': responseUri,
+        'redirect_uri': ?redirectUri,
+        'nonce': 'n',
+        'state': 's',
+      };
+      return Uri(
+        scheme: 'openid4vp',
+        queryParameters: {
+          'client_id': 'x509_hash:abc',
+          'request':
+              '${_encode(const {'alg': 'ES256'})}.'
+              '${_encode(requestObject)}.signature',
+        },
+      );
+    }
+
+    for (final responseMode in ['direct_post', 'direct_post.jwt']) {
+      test('is refused with invalid_request for $responseMode', () async {
+        await expectLater(
+          cubit.preparePresentationProcess(
+            request(responseMode, redirectUri: responseUri),
+          ),
+          throwsA(
+            isA<ResponseMessage>().having(
+              (e) => (e.data as Map)['error'],
+              'error',
+              'invalid_request',
+            ),
+          ),
+        );
+
+        final sent =
+            verify(
+                  () => scanCubit.sendErrorToServer(
+                    uri: any(named: 'uri'),
+                    data: captureAny(named: 'data'),
+                  ),
+                ).captured.single
+                as Map<String, dynamic>;
+        expect(sent['error'], 'invalid_request');
+      });
+
+      test('a response_uri alone is accepted for $responseMode', () async {
+        final (responseType, _) = await cubit.preparePresentationProcess(
+          request(responseMode),
+        );
+
+        expect(responseType, 'vp_token');
+      });
+    }
+  });
 
   group('checkTransactionData', () {
     test('accepts a request without transaction_data', () {

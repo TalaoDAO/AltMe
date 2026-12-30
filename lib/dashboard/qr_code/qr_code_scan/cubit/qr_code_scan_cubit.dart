@@ -856,7 +856,10 @@ class QRCodeScanCubit extends Cubit<QRCodeScanState> {
         throw ResponseMessage(data: error);
       }
 
-      if (responseMode == 'direct_post') {
+      // OpenID4VP 1.0 §8.2, which §8.3.1 extends to the encrypted
+      // `direct_post.jwt`: a redirect_uri must not come with these modes'
+      // response_uri.
+      if (responseMode == 'direct_post' || responseMode == 'direct_post.jwt') {
         final bothPresent = redirectUri != null && responseUri != null;
         final bothAbsent = redirectUri == null && responseUri == null;
 

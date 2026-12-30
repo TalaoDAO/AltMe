@@ -720,13 +720,18 @@ class ScanCubit extends Cubit<ScanState> {
     required Uri uri,
     required Map<String, dynamic> data,
   }) async {
+    // The response_uri comes first: a request refused for having both must be
+    // answered there (OpenID4VP 1.0 §8.2).
     final String responseOrRedirectUri =
-        uri.queryParameters['redirect_uri'] ??
-        uri.queryParameters['response_uri']!;
+        uri.queryParameters['response_uri'] ??
+        uri.queryParameters['redirect_uri']!;
+    final requestState = uri.queryParameters['state'];
 
     await client.dio.post<dynamic>(
       responseOrRedirectUri,
-      data: data,
+      // The state of the request is required in its error response
+      // (RFC 6749 §4.1.2.1).
+      data: {...data, if (requestState != null) 'state': requestState},
       options: Options(
         headers: <String, dynamic>{
           'Content-Type': 'application/x-www-form-urlencoded',

@@ -46,13 +46,17 @@ class _VerifierAdapter implements HttpClientAdapter {
 
   final int status;
   final Map<String, List<String>> headers;
+  RequestOptions? received;
 
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) async => ResponseBody.fromString('{}', status, headers: headers);
+  ) async {
+    received = options;
+    return ResponseBody.fromString('{}', status, headers: headers);
+  }
 
   @override
   void close({bool force = false}) {}
@@ -146,6 +150,31 @@ void main() {
     TEST_CREDENTIAL.copyWith(id: 'copy-1', batchId: 'batch'),
     TEST_CREDENTIAL.copyWith(id: 'alone'),
   ];
+
+  test('sendErrorToServer answers the response_uri with the state', () async {
+    final verifier = _VerifierAdapter(200);
+    dio.httpClientAdapter = verifier;
+
+    await scanCubit.sendErrorToServer(
+      uri: Uri.parse('openid4vp://authorize').replace(
+        queryParameters: {
+          'redirect_uri': 'https://verifier.example/callback',
+          'response_uri': 'https://verifier.example/response',
+          'state': 'request-state',
+        },
+      ),
+      data: {'error': 'invalid_request'},
+    );
+
+    expect(
+      verifier.received!.uri.toString(),
+      'https://verifier.example/response',
+    );
+    expect(verifier.received!.data, {
+      'error': 'invalid_request',
+      'state': 'request-state',
+    });
+  });
 
   group('presentOidc4vpFinal single use', () {
     test(
